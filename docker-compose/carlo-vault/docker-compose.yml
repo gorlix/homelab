@@ -98,7 +98,7 @@ services:
       - ./vault:/vault
 
   tailscale:
-    image: tailscale/tailscale:v1.98.10
+    image: tailscale/tailscale:v1.104.7
     restart: unless-stopped
     hostname: carlo-vault
     environment:
