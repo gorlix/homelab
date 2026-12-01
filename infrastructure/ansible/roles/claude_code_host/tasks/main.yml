@@ -21,8 +21,6 @@
 - name: Installa i pacchetti (versioni di Debian 13)
   ansible.builtin.apt:
     name:
-      # acl: serve ad Ansible per eseguire task come claude (become_user)
-      - acl
       - git
       - curl
       - jq
@@ -73,9 +71,12 @@
 
 - name: Installa Claude Code {{ claude_code_version }} per l'utente claude
   ansible.builtin.command:
-    cmd: bash /usr/local/share/claude-install.sh {{ claude_code_version }}
+    # runuser da root invece di become_user: niente dipendenza da acl per i
+    # file temporanei di Ansible.
+    cmd: >-
+      runuser -u {{ claude_user }} -- env HOME={{ claude_home }}
+      bash /usr/local/share/claude-install.sh {{ claude_code_version }}
     creates: "{{ claude_home }}/.local/share/claude/versions/{{ claude_code_version }}"
-  become_user: "{{ claude_user }}"
 
 - name: Cartella delle managed settings
   ansible.builtin.file:
