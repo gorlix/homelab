@@ -1,0 +1,195 @@
+---
+# Claude-140 (ADR-015, HOME-79): utente claude senza sudo, CLI claude a
+# versione fissata, managed settings, unità Remote Control per progetto,
+# notifiche Gotify, controllo del login, accesso per il backup.
+#
+# Cosa NON fa: login Claude (/login interattivo, HOME-82), clone dei repo e
+# token (HOME-81), Tailscale e CloudCLI (HOME-80). Le unità Remote Control
+# vengono solo installate: la prima volta in ogni cartella `claude
+# remote-control` chiede la fiducia nella cartella e la conferma di Remote
+# Control, e senza terminale esce. Si avviano a mano dopo quel primo giro.
+
+- name: Nessun progetto trusted finché il modo auto non è implementato
+  ansible.builtin.assert:
+    that: claude_projects | dict2items | selectattr('value.trusted', 'defined') | selectattr('value.trusted') | list | length == 0
+    fail_msg: >-
+      Un progetto ha trusted: true, ma il ruolo non genera ancora la
+      configurazione auto + sandbox (ADR-015 §7). Decisione del 01/12/2026:
+      nessun progetto trusted fino a dopo HOME-83.
+    quiet: true
+
+- name: Installa i pacchetti (versioni di Debian 13)
+  ansible.builtin.apt:
+    name:
+      # acl: serve ad Ansible per eseguire task come claude (become_user)
+      - acl
+      - git
+      - curl
+      - jq
+      - tmux
+      - ripgrep
+      # bubblewrap e socat: il sandbox di Claude Code su Linux (servirà ai
+      # progetti trusted, installati da subito per non dover tornare qui).
+      - bubblewrap
+      - socat
+      - gh
+      - glab
+      - gitleaks
+      # Node: per CloudCLI (HOME-80) e per i progetti JS. La CLI claude è il
+      # binario nativo e non ne ha bisogno.
+      - nodejs
+      - npm
+      # Patch di sicurezza automatiche: la VM esegue codice deciso da un
+      # modello, il kernel e le librerie vanno tenuti aggiornati.
+      - unattended-upgrades
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Utente claude, senza sudo
+  ansible.builtin.user:
+    name: "{{ claude_user }}"
+    home: "{{ claude_home }}"
+    shell: /bin/bash
+    create_home: true
+
+- name: Cartella dei progetti
+  ansible.builtin.file:
+    path: "{{ claude_work_dir }}"
+    state: directory
+    owner: "{{ claude_user }}"
+    group: "{{ claude_user }}"
+    mode: "0750"
+
+# Installer ufficiale (binario nativo in ~/.local), con la versione come
+# argomento: scarica quella e ne verifica il checksum. creates: rende il task
+# idempotente e una nuova versione in defaults la installa accanto.
+- name: Scarica l'installer di Claude Code
+  ansible.builtin.get_url:
+    url: https://claude.ai/install.sh
+    dest: /usr/local/share/claude-install.sh
+    mode: "0755"
+
+- name: Installa Claude Code {{ claude_code_version }} per l'utente claude
+  ansible.builtin.command:
+    cmd: bash /usr/local/share/claude-install.sh {{ claude_code_version }}
+    creates: "{{ claude_home }}/.local/share/claude/versions/{{ claude_code_version }}"
+  become_user: "{{ claude_user }}"
+
+- name: Cartella delle managed settings
+  ansible.builtin.file:
+    path: /etc/claude-code
+    state: directory
+    mode: "0755"
+
+# Hanno la precedenza su ogni altra impostazione e l'utente claude non può
+# modificarle (root:root 0644). Vedi il template per il perché di ogni chiave.
+- name: Managed settings
+  ansible.builtin.template:
+    src: managed-settings.json.j2
+    dest: /etc/claude-code/managed-settings.json
+    mode: "0644"
+
+- name: Token Gotify, leggibile solo da root e dal gruppo claude
+  ansible.builtin.copy:
+    content: "GOTIFY_TOKEN={{ hostvars['localhost'].claude_gotify_token }}\n"
+    dest: /etc/claude-code/gotify.env
+    owner: root
+    group: "{{ claude_user }}"
+    mode: "0640"
+  no_log: true
+  when: hostvars['localhost'].claude_gotify_token | default('') | length > 0
+
+- name: Script di notifica (hook Notification/Stop e controllo del login)
+  ansible.builtin.copy:
+    src: claude-notify
+    dest: /usr/local/bin/claude-notify
+    mode: "0755"
+
+- name: Script di controllo del login
+  ansible.builtin.copy:
+    src: claude-auth-check
+    dest: /usr/local/bin/claude-auth-check
+    mode: "0755"
+
+# gitleaks prima di ogni commit in tutti i repo della VM. core.hooksPath in
+# /etc/gitconfig vale per ogni utente e sostituisce gli hook locali dei repo:
+# voluto, un repo clonato non può portarsi dietro hook propri.
+- name: Cartella degli hook git globali
+  ansible.builtin.file:
+    path: /etc/git-hooks
+    state: directory
+    mode: "0755"
+
+- name: Hook pre-commit con gitleaks
+  ansible.builtin.copy:
+    src: pre-commit
+    dest: /etc/git-hooks/pre-commit
+    mode: "0755"
+
+# Moduli builtin anche qui e per authorized_keys: requirements.yml ha solo
+# onepassword.connect, community.general/ansible.posix potrebbero mancare.
+- name: core.hooksPath globale
+  ansible.builtin.copy:
+    content: |
+      [core]
+      	hooksPath = /etc/git-hooks
+    dest: /etc/gitconfig
+    mode: "0644"
+
+- name: Unità systemd
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - claude-rc@.service
+    - claude-auth-check.service
+    - claude-auth-check.timer
+  notify: Ricarica systemd
+
+- name: Parametri Remote Control di ogni progetto
+  ansible.builtin.copy:
+    content: |
+      SPAWN={{ item.value.spawn }}
+      CAPACITY={{ item.value.capacity }}
+    dest: "/etc/claude-code/rc-{{ item.key }}.env"
+    mode: "0644"
+  loop: "{{ claude_projects | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Applica subito le unità nuove o cambiate
+  ansible.builtin.meta: flush_handlers
+
+- name: Timer di controllo del login
+  ansible.builtin.systemd_service:
+    name: claude-auth-check.timer
+    enabled: true
+    state: started
+
+# Backup (ADR-015 §11): è pve-management a scaricarlo, la VM non può
+# raggiungere né pve né Management (firewall). La chiave può solo produrre
+# l'archivio di ~/.claude senza .credentials.json: command= forzato e
+# restrict (niente shell, port forwarding, pty).
+# Unica chiave del file: riscritto a ogni run, così una chiave aggiunta da una
+# sessione sparisce al giro successivo. Io entro con Tailscale SSH, che non
+# legge authorized_keys.
+- name: Cartella .ssh dell'utente claude
+  ansible.builtin.file:
+    path: "{{ claude_home }}/.ssh"
+    state: directory
+    owner: "{{ claude_user }}"
+    group: "{{ claude_user }}"
+    mode: "0700"
+  when: claude_backup_pubkey is defined
+
+- name: Accesso per il backup notturno
+  ansible.builtin.copy:
+    content: >
+      command="tar -C {{ claude_home }} -czf - --exclude=.claude/.credentials.json .claude",restrict
+      {{ claude_backup_pubkey }}
+    dest: "{{ claude_home }}/.ssh/authorized_keys"
+    owner: "{{ claude_user }}"
+    group: "{{ claude_user }}"
+    mode: "0600"
+  when: claude_backup_pubkey is defined

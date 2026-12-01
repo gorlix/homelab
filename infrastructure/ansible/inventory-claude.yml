@@ -1,0 +1,13 @@
+# Inventario di Claude-140 (ADR-015), separato da inventory.yml: quello lo
+# genera Tofu da var.containers e ogni host lì riceve i ruoli Rocky/Docker
+# di site.yml (common, hawser). Questa VM è Debian e ha il suo playbook,
+# claude.yml. Uso: PLAYBOOK=claude.yml INVENTORY=inventory-claude.yml ./run.sh
+all:
+  children:
+    claude_hosts:
+      hosts:
+        Claude-140:
+          ansible_host: 192.168.10.140
+          # Utente predefinito dell'immagine cloud, con sudo (vm.tf).
+          ansible_user: debian
+          op_item_title: "Claude-140-ssh"

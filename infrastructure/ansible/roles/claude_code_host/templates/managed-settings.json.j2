@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "defaultMode": "default"
+  },
+  "env": {
+    "DISABLE_AUTOUPDATER": "1"
+  },
+  "hooks": {
+    "Notification": [
+      { "hooks": [ { "type": "command", "command": "/usr/local/bin/claude-notify" } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "/usr/local/bin/claude-notify" } ] }
+    ]
+  }
+}

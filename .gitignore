@@ -5,6 +5,8 @@
 # era falsa in pratica: i .tf e i ruoli Ansible reali vivono lì). Solo gli
 # artefatti di esecuzione restano esclusi, non le due cartelle intere.
 infrastructure/ansible/inventory.yml
+# Elenco reale dei progetti di Claude-140 (ADR-015 §9): non nel repo pubblico.
+infrastructure/ansible/claude_projects.yml
 infrastructure/ansible/inventory/host_vars/**/vault*.yml
 !infrastructure/ansible/inventory/host_vars/**/vault*.example.yml
 infrastructure/ansible/collections/

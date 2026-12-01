@@ -1,0 +1,27 @@
+# Server Remote Control di un progetto (ADR-015 §1): claude-rc@<progetto>.
+# Le sessioni partono solo quando le apri da claude.ai/code o dall'app;
+# CAPACITY è il massimo contemporaneo, non sessioni avviate in anticipo.
+#
+# La prima volta va lanciato a mano in un terminale, come claude, nella
+# cartella del progetto: chiede la fiducia nella cartella e la conferma di
+# Remote Control, e senza terminale esce con "Workspace not trusted".
+[Unit]
+Description=Claude Code Remote Control - %i
+After=network-online.target
+Wants=network-online.target
+# Senza il clone (HOME-81) l'unità non parte, invece di fallire in loop.
+ConditionPathIsDirectory={{ claude_work_dir }}/%i
+
+[Service]
+User={{ claude_user }}
+WorkingDirectory={{ claude_work_dir }}/%i
+EnvironmentFile=/etc/claude-code/rc-%i.env
+ExecStart={{ claude_home }}/.local/bin/claude remote-control --name %i --spawn ${SPAWN} --capacity ${CAPACITY} --permission-mode default
+StandardInput=null
+# Dopo circa 10 minuti senza rete il server esce da solo: lo rilancia
+# systemd, e le sessioni riprendono se il riavvio avviene entro circa 4 ore.
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

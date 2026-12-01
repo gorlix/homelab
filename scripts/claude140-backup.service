@@ -1,0 +1,6 @@
+[Unit]
+Description=Backup di ~/.claude di Claude-140 su pve (ADR-015)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/scripts/claude140-backup.sh

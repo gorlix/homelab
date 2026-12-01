@@ -22,7 +22,8 @@
     vault: "{{ onepassword_vault_id }}"
     item: "{{ hostvars[item].op_item_title }}"
     field: private_key
-  loop: "{{ groups['docker_nodes'] | default([]) }}"
+  # Default docker_nodes (site.yml); claude.yml passa claude_hosts.
+  loop: "{{ groups[onepassword_ssh_agent_group | default('docker_nodes')] | default([]) }}"
   register: onepassword_ssh_agent_fetched
   no_log: true
   vars:

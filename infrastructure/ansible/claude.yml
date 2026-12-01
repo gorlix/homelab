@@ -1,0 +1,85 @@
+---
+# Playbook di Claude-140 (ADR-015, HOME-79). Separato da site.yml perché
+# quello applica a tutti gli host i ruoli per Rocky e Docker. Uso, da
+# pve-management:
+#   PLAYBOOK=claude.yml INVENTORY=inventory-claude.yml ./run.sh -e @claude_projects.yml
+# claude_projects.yml è ignorato da git (vedi claude_projects.yml.example).
+
+- name: Bootstrap ambiente 1Password Connect
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - onepassword_bootstrap
+
+- name: Carica la chiave SSH di Claude-140 da 1Password
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - role: onepassword_ssh_agent
+      vars:
+        onepassword_ssh_agent_group: claude_hosts
+
+# Token dell'app Gotify "Claude-140", in Infisical prod/Claude-140/GOTIFY_TOKEN.
+# Stessa identità e stesso login di infisical_secrets, ma senza i fetch per
+# gli host Docker. Se il segreto manca il run continua: le notifiche restano
+# spente (claude-notify esce senza fare nulla) finché non viene creato.
+- name: Token Gotify da Infisical
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Credenziali dell'identità ansible-automation da 1Password
+      onepassword.connect.item_info:
+        hostname: "{{ lookup('env', 'OP_CONNECT_HOST') | default('http://localhost:8080', true) }}"
+        token: "{{ lookup('env', 'OP_CONNECT_TOKEN') }}"
+        vault: "{{ onepassword_vault_id }}"
+        item: "Infisical Ansible Identity - ansible-automation"
+      register: infisical_identity_item
+      no_log: true
+      vars:
+        ansible_python_interpreter: "{{ onepassword_python_interpreter }}"
+
+    - name: Login a Infisical
+      ansible.builtin.command:
+        cmd: >
+          infisical login --method=universal-auth
+          --client-id={{ infisical_identity_item.op_item.fields.client_id.value }}
+          --client-secret={{ infisical_identity_item.op_item.fields.client_secret.value }}
+          --domain={{ infisical_identity_item.op_item.fields.site_url.value }}/api
+          --plain --silent
+      register: infisical_login
+      no_log: true
+      changed_when: false
+
+    - name: Legge GOTIFY_TOKEN
+      ansible.builtin.command:
+        cmd: >
+          infisical secrets get GOTIFY_TOKEN
+          --token={{ infisical_login.stdout }}
+          --domain={{ infisical_identity_item.op_item.fields.site_url.value }}/api
+          --projectId={{ infisical_identity_item.op_item.fields.project_id.value }}
+          --env=prod --path=/Claude-140 -o json
+      register: gotify_token_result
+      no_log: true
+      changed_when: false
+      failed_when: false
+
+    # stdout_lines[-1]: prima del JSON la CLI stampa un avviso (vedi infisical_secrets).
+    - name: Espone il token per il ruolo
+      ansible.builtin.set_fact:
+        claude_gotify_token: "{{ (gotify_token_result.stdout_lines[-1] | from_json)[0].secretValue }}"
+      no_log: true
+      when: gotify_token_result.rc == 0
+
+    - name: Avviso se il token non c'è
+      ansible.builtin.debug:
+        msg: "GOTIFY_TOKEN non trovato in prod/Claude-140: notifiche spente."
+      when: gotify_token_result.rc != 0
+
+- name: Configura Claude-140
+  hosts: claude_hosts
+  become: true
+  roles:
+    - claude_code_host
