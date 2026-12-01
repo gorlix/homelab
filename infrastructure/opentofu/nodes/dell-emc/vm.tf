@@ -23,9 +23,7 @@ locals {
   debian13_image = {
     url    = "https://cloud.debian.org/images/cloud/trixie/20261130-2678/debian-13-genericcloud-amd64-20261130-2678.qcow2"
     sha512 = "f5bb8e84eb2b99de53f38b2cfaad68364bdcebace3007235c367678f03b628d18b09fc20ee214c25c85a6f3e6eb4cdb68fce9978337e8939ca1f35d76ecf8407"
-    # Lo storage "iso" accetta solo .iso/.img: il qcow2 si salva come .img,
-    # Proxmox riconosce comunque il formato all'import.
-    file = "debian-13-genericcloud-amd64-20261130-2678.img"
+    file   = "debian-13-genericcloud-amd64-20261130-2678.qcow2"
   }
 }
 
@@ -35,6 +33,13 @@ locals {
 # 01/12/2026). Stesso schema dei `pct set` in main.tf. Idempotente: se il file
 # c'è già non riscarica. Il checksum si controlla prima di rinominare il file,
 # quindi un download corrotto non diventa mai l'immagine usata.
+#
+# PREREQUISITO MANUALE, fuori da Tofu (come il firewall datacenter): lo
+# storage `local` deve accettare il contenuto "import" (Proxmox >= 8.3):
+#   pvesm set local --content backup,vztmpl,iso,import
+# Serve a import_from qui sotto, che importa il disco via API. Il primo
+# tentativo con file_id (01/12/2026) è fallito: con file_id il provider
+# importa via SSH, e con un token API non ha né utente né chiave per farlo.
 resource "terraform_data" "debian13_image" {
   triggers_replace = [local.debian13_image.file]
 
@@ -43,7 +48,8 @@ resource "terraform_data" "debian13_image" {
       set -e
       ssh -o StrictHostKeyChecking=no root@192.168.10.199 '
         set -e
-        F=/var/lib/vz/template/iso/${local.debian13_image.file}
+        mkdir -p /var/lib/vz/import
+        F=/var/lib/vz/import/${local.debian13_image.file}
         if [ ! -f "$F" ]; then
           curl -fsSL -o "$F.part" "${local.debian13_image.url}"
           echo "${local.debian13_image.sha512}  $F.part" | sha512sum -c --quiet
@@ -100,7 +106,7 @@ resource "proxmox_virtual_environment_vm" "claude" {
   # thin pool: build, node_modules e immagini Docker delle sessioni crescono.
   disk {
     datastore_id = "Storage"
-    file_id      = "local:iso/${local.debian13_image.file}"
+    import_from  = "local:import/${local.debian13_image.file}"
     interface    = "scsi0"
     # raw: su LVM non esistono file qcow2, il volume è un blocco.
     file_format = "raw"
@@ -149,7 +155,7 @@ resource "proxmox_virtual_environment_vm" "claude" {
     # Cambiare l'immagine fissata in locals deve servire solo alle VM future:
     # su questa il disco esiste già, e un file_id diverso nel plan
     # significherebbe ricrearla da zero (ADR-010).
-    ignore_changes = [disk[0].file_id]
+    ignore_changes = [disk[0].import_from]
   }
 }
 
