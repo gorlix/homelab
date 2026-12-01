@@ -35,13 +35,14 @@
       - gh
       - glab
       - gitleaks
-      # Node: per CloudCLI (HOME-80) e per i progetti JS. La CLI claude è il
-      # binario nativo e non ne ha bisogno.
+      # Node per i progetti JS. La CLI claude è un binario nativo e non ne ha
+      # bisogno. Niente npm di Debian: si porta dietro centinaia di pacchetti
+      # node-* (visto nel dry run del 01/12/2026).
       - nodejs
-      - npm
       # Patch di sicurezza automatiche: la VM esegue codice deciso da un
       # modello, il kernel e le librerie vanno tenuti aggiornati.
       - unattended-upgrades
+    install_recommends: false
     update_cache: true
     cache_valid_time: 3600
 
@@ -63,11 +64,12 @@
 # Installer ufficiale (binario nativo in ~/.local), con la versione come
 # argomento: scarica quella e ne verifica il checksum. creates: rende il task
 # idempotente e una nuova versione in defaults la installa accanto.
+# curl e non get_url: ansible-core 2.14 su pve-management non funziona con il
+# Python 3.13 di Debian 13 (get_url fallisce su "cert_file").
 - name: Scarica l'installer di Claude Code
-  ansible.builtin.get_url:
-    url: https://claude.ai/install.sh
-    dest: /usr/local/share/claude-install.sh
-    mode: "0755"
+  ansible.builtin.command:
+    cmd: curl -fsSL -o /usr/local/share/claude-install.sh https://claude.ai/install.sh
+    creates: /usr/local/share/claude-install.sh
 
 - name: Installa Claude Code {{ claude_code_version }} per l'utente claude
   ansible.builtin.command:
@@ -162,7 +164,7 @@
   ansible.builtin.meta: flush_handlers
 
 - name: Timer di controllo del login
-  ansible.builtin.systemd_service:
+  ansible.builtin.systemd:
     name: claude-auth-check.timer
     enabled: true
     state: started
