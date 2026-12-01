@@ -192,7 +192,7 @@ Da approvare a parte; diventa un'epic PACA con un sottotask per passo.
 
 ### Domande aperte
 
-- Quali dei tre progetti iniziali sono `trusted`. Finché non decido, nessuno lo è: tutti in modalità `default` con conferme.
+- Quali progetti diventeranno `trusted`. Deciso il 01/12/2026: per ora nessuno, tutti e tre in modalità `default` con conferme. Lo rivaluto dopo le prove di sicurezza.
 - Valore di `--capacity` per progetto, in base alla quota del Max.
 
 ## Riferimenti
