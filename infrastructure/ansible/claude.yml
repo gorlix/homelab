@@ -52,6 +52,7 @@
       register: infisical_login
       no_log: true
       changed_when: false
+      check_mode: false # sola lettura: deve girare anche con --check
 
     - name: Legge GOTIFY_TOKEN
       ansible.builtin.command:
@@ -65,6 +66,7 @@
       no_log: true
       changed_when: false
       failed_when: false
+      check_mode: false
 
     # stdout_lines[-1]: prima del JSON la CLI stampa un avviso (vedi infisical_secrets).
     - name: Espone il token per il ruolo

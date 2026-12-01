@@ -39,6 +39,8 @@
     label: "{{ fetched.item }}"
   no_log: true
   changed_when: true
+  # Anche con --check: senza la chiave nell'agent un dry run non entra negli host.
+  check_mode: false
 
 # Con tutte le chiavi nell'agent, ssh le offre una dopo l'altra e sshd chiude
 # dopo MaxAuthTries (6): oltre il sesto nodo l'host giusto non arrivava mai
@@ -62,6 +64,7 @@
   register: onepassword_ssh_agent_pubkeys
   no_log: true
   changed_when: false
+  check_mode: false
 
 - name: Scrive la chiave pubblica di ciascun nodo in ssh_pubkey_dir
   ansible.builtin.copy:
