@@ -4,6 +4,13 @@
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 claude_code_version: "2.1.333"
 
+# CloudCLI UI (ADR-015 §3): almeno 1.37.x per i fix di sicurezza di marzo
+# 2026. Niente automerge (packageRules in renovate.json).
+# renovate: datasource=npm depName=@cloudcli-ai/cloudcli
+cloudcli_version: "1.37.11"
+cloudcli_dir: "{{ claude_home }}/.local/cloudcli/{{ cloudcli_version }}"
+cloudcli_port: 3001
+
 claude_user: claude
 claude_home: /home/claude
 # Una cartella per progetto: <claude_work_dir>/<nome>. Il clone dei repo lo

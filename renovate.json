@@ -49,6 +49,13 @@
       "minimumReleaseAge": "7 days"
     },
     {
+      "description": "CloudCLI UI su Claude-140 (ADR-015): ha avuto tre advisory critici a marzo 2026 (RCE via WebSocket, iniezione di comandi nelle route git) e gira con l'utente che possiede le sessioni Claude. Niente automerge, approvazione dalla Dependency Dashboard e 7 giorni di età: leggere le release notes prima del merge.",
+      "matchPackageNames": ["@cloudcli-ai/cloudcli"],
+      "automerge": false,
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "Paperless-ngx: ogni release può portare migrazioni del database dei documenti in produzione (ADR-014). Niente automerge nemmeno per minor/patch: PR da mergiare a mano, dopo aver letto le release notes e controllato che ci sia il backup della notte prima.",
       "matchPackageNames": ["ghcr.io/paperless-ngx/paperless-ngx"],
       "automerge": false
@@ -91,9 +98,9 @@
     },
     {
       "customType": "regex",
-      "description": "Versione fissata della CLI Claude Code su Claude-140 (ADR-015). Niente automerge: vale la regola di @anthropic-ai/claude-code più sopra.",
+      "description": "Versioni fissate su Claude-140 (ADR-015): CLI Claude Code e CloudCLI UI, variabili *_version con commento renovate sopra. Niente automerge: regole di @anthropic-ai/claude-code e @cloudcli-ai/cloudcli più sopra.",
       "managerFilePatterns": ["infrastructure/ansible/roles/claude_code_host/defaults/main.yml"],
-      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+claude_code_version: \"(?<currentValue>[^\"]+)\""]
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+_version: \"(?<currentValue>[^\"]+)\""]
     }
   ]
 }

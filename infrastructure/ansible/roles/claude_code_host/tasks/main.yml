@@ -33,10 +33,9 @@
       - gh
       - glab
       - gitleaks
-      # Node per i progetti JS. La CLI claude è un binario nativo e non ne ha
-      # bisogno. Niente npm di Debian: si porta dietro centinaia di pacchetti
-      # node-* (visto nel dry run del 01/12/2026).
-      - nodejs
+      # Node 22 arriva da NodeSource in cloudcli.yml (Debian ha la 20, poca
+      # per CloudCLI). Niente npm di Debian: si porta dietro centinaia di
+      # pacchetti node-* (visto nel dry run del 01/12/2026).
       # Patch di sicurezza automatiche: la VM esegue codice deciso da un
       # modello, il kernel e le librerie vanno tenuti aggiornati.
       - unattended-upgrades
@@ -94,13 +93,13 @@
 
 - name: Token Gotify, leggibile solo da root e dal gruppo claude
   ansible.builtin.copy:
-    content: "GOTIFY_TOKEN={{ hostvars['localhost'].claude_gotify_token }}\n"
+    content: "GOTIFY_TOKEN={{ hostvars['localhost'].claude_secrets.GOTIFY_TOKEN }}\n"
     dest: /etc/claude-code/gotify.env
     owner: root
     group: "{{ claude_user }}"
     mode: "0640"
   no_log: true
-  when: hostvars['localhost'].claude_gotify_token | default('') | length > 0
+  when: hostvars['localhost'].claude_secrets.GOTIFY_TOKEN is defined
 
 - name: Script di notifica (hook Notification/Stop e controllo del login)
   ansible.builtin.copy:
@@ -196,3 +195,9 @@
     group: "{{ claude_user }}"
     mode: "0600"
   when: claude_backup_pubkey is defined
+
+- name: Tailscale
+  ansible.builtin.import_tasks: tailscale.yml
+
+- name: CloudCLI UI
+  ansible.builtin.import_tasks: cloudcli.yml
