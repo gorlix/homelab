@@ -21,7 +21,9 @@
 - name: Installa Node 22 e gli strumenti di build
   ansible.builtin.apt:
     name:
-      - nodejs
+      # =22*: con il solo nome apt lascerebbe il Node 20 di Debian già
+      # installato (deploy del 02/12/2026), qui serve la 22 di NodeSource.
+      - nodejs=22*
       - build-essential
       - python3
     install_recommends: false
