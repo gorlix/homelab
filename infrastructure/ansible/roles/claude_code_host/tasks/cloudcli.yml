@@ -2,14 +2,16 @@
 # CloudCLI UI (ADR-015 §3): vista web di progetti e sessioni, solo dentro il
 # tailnet. Vuole Node 22: Debian 13 ha la 20, quindi repository NodeSource
 # (che porta anche npm, senza i pacchetti node-* di Debian).
+# Chiave in testo (.asc), che apt legge così com'è: niente gpg --dearmor,
+# gpg non c'è nell'immagine cloud (primo deploy fallito il 02/12/2026).
 - name: Chiave del repository NodeSource
-  ansible.builtin.shell:
-    cmd: curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg
-    creates: /usr/share/keyrings/nodesource.gpg
+  ansible.builtin.command:
+    cmd: curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o /usr/share/keyrings/nodesource.asc
+    creates: /usr/share/keyrings/nodesource.asc
 
 - name: Repository NodeSource (Node 22)
   ansible.builtin.copy:
-    content: "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main\n"
+    content: "deb [signed-by=/usr/share/keyrings/nodesource.asc] https://deb.nodesource.com/node_22.x nodistro main\n"
     dest: /etc/apt/sources.list.d/nodesource.list
     mode: "0644"
 
