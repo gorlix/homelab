@@ -1,0 +1,20 @@
+# CloudCLI UI (ADR-015 §3), raggiungibile solo dal tailnet.
+[Unit]
+Description=CloudCLI UI
+After=tailscaled.service network-online.target
+Wants=tailscaled.service network-online.target
+
+[Service]
+User={{ claude_user }}
+WorkingDirectory={{ claude_home }}
+Environment=SERVER_PORT={{ cloudcli_port }}
+Environment=CLAUDE_CLI_PATH={{ claude_home }}/.local/bin/claude
+# HOST = l'IP Tailscale della VM, letto all'avvio: CloudCLI ascolta solo lì.
+# Il default di CloudCLI è 0.0.0.0. Se Tailscale non è ancora su, `tailscale
+# ip` fallisce, il servizio esce e systemd riprova (Restart qui sotto).
+ExecStart=/bin/sh -c 'HOST=$(/usr/bin/tailscale ip -4) && export HOST && exec {{ cloudcli_dir }}/node_modules/.bin/cloudcli start'
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

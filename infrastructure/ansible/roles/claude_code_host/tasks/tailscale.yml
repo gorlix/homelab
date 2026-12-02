@@ -1,0 +1,61 @@
+---
+# Tailscale (ADR-015 §2): accesso di riserva con Tailscale SSH, e la rete su
+# cui ascolta CloudCLI. Repository ufficiale di Tailscale, non il pacchetto
+# Debian, per avere gli aggiornamenti di sicurezza in giornata.
+#
+# shell e non get_url/deb822_repository: ansible-core 2.14 su pve-management
+# non ha deb822_repository e il suo get_url non funziona con Python 3.13.
+- name: Chiave del repository Tailscale
+  ansible.builtin.shell:
+    cmd: curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg
+    creates: /usr/share/keyrings/tailscale-archive-keyring.gpg
+
+- name: Repository Tailscale
+  ansible.builtin.copy:
+    content: "deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/debian trixie main\n"
+    dest: /etc/apt/sources.list.d/tailscale.list
+    mode: "0644"
+
+- name: Installa Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    update_cache: true
+
+- name: Stato di Tailscale
+  ansible.builtin.command: tailscale status --json
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Solo al primo giro: dopo il login il nodo resta nel tailnet e l'auth key
+# (monouso) non serve più.
+# --ssh: Tailscale SSH, l'identità è quella del tailnet (niente chiavi sul PC
+#   del lavoro). Chi entra e come lo decidono le ACL (sezione "ssh").
+# --advertise-tags=tag:claude: il nodo appartiene al tag, non al mio utente,
+#   così le ACL possono negargli l'accesso al resto del tailnet.
+# --accept-routes=false: se un nodo annuncia la LAN (192.168.10.0/24) la VM
+#   non deve usarla, altrimenti passerebbe dentro il tunnel e il firewall
+#   Proxmox non la vedrebbe.
+# --accept-dns=false: resolv.conf resta quello di cloud-init.
+- name: Entra nel tailnet
+  ansible.builtin.command:
+    cmd: >-
+      tailscale up --auth-key={{ hostvars['localhost'].claude_secrets.TAILSCALE_AUTHKEY }}
+      --ssh --advertise-tags=tag:claude --hostname=claude-140
+      --accept-routes=false --accept-dns=false
+  register: tailscale_up
+  no_log: true
+  when: >-
+    (tailscale_status.stdout | default('{}') | from_json).BackendState | default('') != 'Running'
+    and hostvars['localhost'].claude_secrets.TAILSCALE_AUTHKEY is defined
+
+# Le stesse opzioni anche a nodo già dentro: `tailscale set` corregge un
+# valore cambiato a mano senza rifare il login. --auto-update: Tailscale si
+# aggiorna da solo, è la porta d'ingresso della VM.
+- name: Opzioni di Tailscale
+  ansible.builtin.command: tailscale set --ssh --accept-routes=false --accept-dns=false --auto-update
+  changed_when: false
+  when: >-
+    (tailscale_status.stdout | default('{}') | from_json).BackendState | default('') == 'Running'
+    or tailscale_up is changed

@@ -1,0 +1,57 @@
+---
+# CloudCLI UI (ADR-015 §3): vista web di progetti e sessioni, solo dentro il
+# tailnet. Vuole Node 22: Debian 13 ha la 20, quindi repository NodeSource
+# (che porta anche npm, senza i pacchetti node-* di Debian).
+- name: Chiave del repository NodeSource
+  ansible.builtin.shell:
+    cmd: curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg
+    creates: /usr/share/keyrings/nodesource.gpg
+
+- name: Repository NodeSource (Node 22)
+  ansible.builtin.copy:
+    content: "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main\n"
+    dest: /etc/apt/sources.list.d/nodesource.list
+    mode: "0644"
+
+# build-essential e python3: node-pty e better-sqlite3 sono moduli nativi, si
+# compilano se manca il binario precompilato. Servono comunque anche ai
+# progetti.
+- name: Installa Node 22 e gli strumenti di build
+  ansible.builtin.apt:
+    name:
+      - nodejs
+      - build-essential
+      - python3
+    install_recommends: false
+    update_cache: true
+
+# Installata come utente claude, non root: gli script di installazione dei
+# pacchetti npm girano con i permessi di claude. Una cartella per versione:
+# una nuova versione in defaults si installa accanto e il servizio passa a
+# quella al riavvio.
+- name: Installa CloudCLI {{ cloudcli_version }}
+  ansible.builtin.command:
+    cmd: >-
+      runuser -u {{ claude_user }} -- env HOME={{ claude_home }}
+      npm install --no-fund --no-audit --prefix {{ cloudcli_dir }}
+      @cloudcli-ai/cloudcli@{{ cloudcli_version }}
+    creates: "{{ cloudcli_dir }}/node_modules/.bin/cloudcli"
+  notify: Riavvia CloudCLI
+
+- name: Unità systemd di CloudCLI
+  ansible.builtin.template:
+    src: cloudcli.service.j2
+    dest: /etc/systemd/system/cloudcli.service
+    mode: "0644"
+  notify:
+    - Ricarica systemd
+    - Riavvia CloudCLI
+
+- name: Applica subito l'unità
+  ansible.builtin.meta: flush_handlers
+
+- name: CloudCLI attivo
+  ansible.builtin.systemd:
+    name: cloudcli.service
+    enabled: true
+    state: started

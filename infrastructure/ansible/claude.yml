@@ -21,14 +21,18 @@
       vars:
         onepassword_ssh_agent_group: claude_hosts
 
-# Token dell'app Gotify "Claude-140", in Infisical prod/Claude-140/GOTIFY_TOKEN.
-# Stessa identità e stesso login di infisical_secrets, ma senza i fetch per
-# gli host Docker. Se il segreto manca il run continua: le notifiche restano
-# spente (claude-notify esce senza fare nulla) finché non viene creato.
-- name: Token Gotify da Infisical
+# Segreti di Claude-140 da Infisical, cartella prod/Claude-140:
+#   GOTIFY_TOKEN       token dell'app Gotify "Claude-140" (notifiche)
+#   TAILSCALE_AUTHKEY  auth key con tag:claude, serve solo al primo join
+# Stessa identità e stesso login di infisical_secrets, senza i fetch per gli
+# host Docker. Un segreto mancante non blocca il run: notifiche spente, o
+# niente join a Tailscale, finché non viene creato.
+- name: Segreti di Claude-140 da Infisical
   hosts: localhost
   connection: local
   gather_facts: false
+  vars:
+    claude_secret_names: [GOTIFY_TOKEN, TAILSCALE_AUTHKEY]
   tasks:
     - name: Credenziali dell'identità ansible-automation da 1Password
       onepassword.connect.item_info:
@@ -54,31 +58,36 @@
       changed_when: false
       check_mode: false # sola lettura: deve girare anche con --check
 
-    - name: Legge GOTIFY_TOKEN
+    - name: Legge i segreti
       ansible.builtin.command:
         cmd: >
-          infisical secrets get GOTIFY_TOKEN
+          infisical secrets get {{ item }}
           --token={{ infisical_login.stdout }}
           --domain={{ infisical_identity_item.op_item.fields.site_url.value }}/api
           --projectId={{ infisical_identity_item.op_item.fields.project_id.value }}
           --env=prod --path=/Claude-140 -o json
-      register: gotify_token_result
+      loop: "{{ claude_secret_names }}"
+      register: claude_secret_results
       no_log: true
       changed_when: false
       failed_when: false
       check_mode: false
 
     # stdout_lines[-1]: prima del JSON la CLI stampa un avviso (vedi infisical_secrets).
-    - name: Espone il token per il ruolo
+    - name: Espone i segreti trovati per il ruolo (claude_secrets.<NOME>)
       ansible.builtin.set_fact:
-        claude_gotify_token: "{{ (gotify_token_result.stdout_lines[-1] | from_json)[0].secretValue }}"
+        claude_secrets: "{{ claude_secrets | default({}) | combine({item.item: (item.stdout_lines[-1] | from_json)[0].secretValue}) }}"
+      loop: "{{ claude_secret_results.results }}"
       no_log: true
-      when: gotify_token_result.rc == 0
+      when: item.rc == 0
 
-    - name: Avviso se il token non c'è
+    - name: Avviso per i segreti mancanti
       ansible.builtin.debug:
-        msg: "GOTIFY_TOKEN non trovato in prod/Claude-140: notifiche spente."
-      when: gotify_token_result.rc != 0
+        msg: "{{ item.item }} non trovato in prod/Claude-140."
+      loop: "{{ claude_secret_results.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.rc != 0
 
 - name: Configura Claude-140
   hosts: claude_hosts

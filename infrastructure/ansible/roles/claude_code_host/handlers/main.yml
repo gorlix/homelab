@@ -2,3 +2,8 @@
 - name: Ricarica systemd
   ansible.builtin.systemd:
     daemon_reload: true
+
+- name: Riavvia CloudCLI
+  ansible.builtin.systemd:
+    name: cloudcli.service
+    state: restarted
