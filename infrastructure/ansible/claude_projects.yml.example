@@ -6,11 +6,13 @@
 # capacity: sessioni Remote Control contemporanee massime per il progetto
 # trusted:  per ora sempre false (decisione del 01/12/2026, da rivalutare dopo
 #           HOME-83); il ruolo rifiuta true finché il modo auto non è implementato
+# repo:     (facoltativo) URL https del repo GitHub, clonato in work/<nome>
 claude_projects:
   esempio-repo:
     spawn: worktree
     capacity: 10
     trusted: false
+    repo: https://github.com/utente/esempio-repo.git
   esempio-multirepo:
     spawn: same-dir
     capacity: 10
@@ -19,3 +21,7 @@ claude_projects:
 # Chiave pubblica con cui pve-management scarica il backup notturno di
 # ~/.claude (scripts/claude140-backup.sh). La privata resta su pve-management.
 claude_backup_pubkey: "ssh-ed25519 AAAA... claude140-backup@Management"
+
+# Email dei commit delle sessioni: l'indirizzo noreply di GitHub dell'account
+# (gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"').
+claude_git_email: "12345+utente@users.noreply.github.com"

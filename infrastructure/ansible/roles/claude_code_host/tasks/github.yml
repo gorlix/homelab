@@ -1,0 +1,55 @@
+---
+# Accesso a GitHub per le sessioni (ADR-015 §9, HOME-81): gh autenticato come
+# utente claude con il token fine-grained di gorlix, e gh come credential
+# helper di git, così `git push` e `gh pr create` funzionano senza chiavi SSH.
+#
+# RISCHIO ACCETTATO da Ale il 03/12/2026: il token copre tutti i repo di
+# gorlix, privati compresi, non solo quelli della mappa progetti. Su GitHub
+# Free i ruleset su main valgono solo per i repo pubblici.
+#
+# Il token finisce in ~/.config/gh/hosts.yml dell'utente claude: le sessioni
+# lo possono leggere, come qualunque credenziale che usano. Non è nel backup
+# notturno (copre solo ~/.claude).
+
+- name: Stato di gh
+  ansible.builtin.command: runuser -u {{ claude_user }} -- env HOME={{ claude_home }} gh auth status --hostname github.com
+  register: gh_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Il token passa da stdin, non dalla riga di comando (niente ps, niente log).
+- name: Login di gh con il token da Infisical
+  ansible.builtin.command:
+    cmd: runuser -u {{ claude_user }} -- env HOME={{ claude_home }} gh auth login --hostname github.com --git-protocol https --with-token
+    stdin: "{{ hostvars['localhost'].claude_secrets.GITHUB_TOKEN }}"
+  no_log: true
+  when:
+    - gh_status.rc != 0
+    - hostvars['localhost'].claude_secrets.GITHUB_TOKEN is defined
+
+- name: gh come credential helper di git
+  ansible.builtin.command: runuser -u {{ claude_user }} -- env HOME={{ claude_home }} gh auth setup-git --hostname github.com
+  changed_when: false
+  when: gh_status.rc == 0 or hostvars['localhost'].claude_secrets.GITHUB_TOKEN is defined
+
+# Nome e email dei commit delle sessioni. claude_git_email sta in
+# claude_projects.yml (fuori dal repo): l'email noreply di GitHub di gorlix.
+- name: Identità git dell'utente claude
+  ansible.builtin.command: runuser -u {{ claude_user }} -- env HOME={{ claude_home }} git config --global {{ item.key }} "{{ item.value }}"
+  loop:
+    - { key: user.name, value: "{{ claude_git_name }}" }
+    - { key: user.email, value: "{{ claude_git_email }}" }
+  changed_when: false
+  when: claude_git_email | length > 0
+
+# Clone dei progetti con `repo` nella mappa: un repo per progetto, in
+# <claude_work_dir>/<nome> (spawn worktree). I progetti multi-repo li
+# gestisce un altro blocco (gitlab).
+- name: Clone dei repo GitHub della mappa
+  ansible.builtin.command:
+    cmd: runuser -u {{ claude_user }} -- env HOME={{ claude_home }} git clone {{ item.value.repo }} {{ claude_work_dir }}/{{ item.key }}
+    creates: "{{ claude_work_dir }}/{{ item.key }}/.git"
+  loop: "{{ claude_projects | dict2items | selectattr('value.repo', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.key }}"
