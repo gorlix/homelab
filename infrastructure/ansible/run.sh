@@ -43,4 +43,6 @@ ansible-galaxy collection install -r requirements.yml
 eval $(ssh-agent -s) > /dev/null 2>&1
 trap 'ssh-agent -k >/dev/null 2>&1' EXIT
 
-ansible-playbook -i inventory.yml site.yml -e onepassword_vault_id="$ONEPASSWORD_VAULT_ID" "$@"
+# Default: il playbook dei nodi Docker. Claude-140 ha il suo (claude.yml):
+#   PLAYBOOK=claude.yml INVENTORY=inventory-claude.yml ./run.sh ...
+ansible-playbook -i "${INVENTORY:-inventory.yml}" "${PLAYBOOK:-site.yml}" -e onepassword_vault_id="$ONEPASSWORD_VAULT_ID" "$@"

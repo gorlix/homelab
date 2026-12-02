@@ -1,0 +1,21 @@
+# Copiare in claude_projects.yml su pve-management (ignorato da git): i nomi
+# dei progetti reali non vanno nel repo pubblico (ADR-015 §9).
+#
+# spawn:    worktree (repo git, una worktree per sessione) oppure same-dir
+#           (cartella non git, per esempio più repo clonati in una cartella comune)
+# capacity: sessioni Remote Control contemporanee massime per il progetto
+# trusted:  per ora sempre false (decisione del 01/12/2026, da rivalutare dopo
+#           HOME-83); il ruolo rifiuta true finché il modo auto non è implementato
+claude_projects:
+  esempio-repo:
+    spawn: worktree
+    capacity: 10
+    trusted: false
+  esempio-multirepo:
+    spawn: same-dir
+    capacity: 10
+    trusted: false
+
+# Chiave pubblica con cui pve-management scarica il backup notturno di
+# ~/.claude (scripts/claude140-backup.sh). La privata resta su pve-management.
+claude_backup_pubkey: "ssh-ed25519 AAAA... claude140-backup@Management"

@@ -1,0 +1,7 @@
+[Unit]
+Description=Controllo del login Claude Code (avviso su Gotify)
+
+[Service]
+Type=oneshot
+User={{ claude_user }}
+ExecStart=/usr/local/bin/claude-auth-check {{ claude_home }}/.local/bin/claude

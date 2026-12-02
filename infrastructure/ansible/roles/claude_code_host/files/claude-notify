@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Manda una notifica a Gotify (ADR-015 §10).
+#   claude-notify                   hook di Claude Code: legge il JSON da stdin
+#   claude-notify <titolo> <testo>  uso diretto (claude-auth-check)
+# Esce sempre con 0: un errore qui non deve bloccare la sessione.
+set -u
+ENV_FILE=/etc/claude-code/gotify.env
+URL=https://gotify.alessandrogorla.it/message
+
+[ -r "$ENV_FILE" ] || exit 0
+# shellcheck source=/dev/null
+. "$ENV_FILE"
+
+if [ $# -ge 2 ]; then
+  title=$1 message=$2 priority=8
+else
+  input=$(cat)
+  event=$(jq -r '.hook_event_name // "evento"' <<<"$input")
+  project=$(basename "$(jq -r '.cwd // ""' <<<"$input")")
+  case "$event" in
+    # Richiesta di permesso o sessione in attesa: serve una risposta.
+    Notification) title="Claude-140 / $project" message=$(jq -r '.message // "Richiede attenzione"' <<<"$input") priority=7 ;;
+    *)            title="Claude-140 / $project" message="Turno finito ($event)" priority=3 ;;
+  esac
+fi
+
+# --form-string: titolo e testo arrivano dalla sessione, mai interpretati da curl.
+curl -fsS --max-time 10 -o /dev/null "$URL" \
+  -H "X-Gotify-Key: $GOTIFY_TOKEN" \
+  --form-string "title=$title" \
+  --form-string "message=$message" \
+  --form-string "priority=$priority" || true
+exit 0

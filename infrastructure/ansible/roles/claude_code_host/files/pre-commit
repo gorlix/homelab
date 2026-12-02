@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Hook pre-commit globale di Claude-140 (core.hooksPath in /etc/gitconfig):
+# blocca il commit se gitleaks trova un segreto nelle modifiche in stage.
+# gitleaks 8.16 di Debian 13: la sintassi è `protect --staged`.
+exec gitleaks protect --staged --redact --no-banner

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Avvisa su Gotify se Claude Code non è più loggato: a login scaduto Remote
+# Control si disconnette e le sessioni si fermano senza errori visibili
+# (ADR-015 §8). Gira ogni giorno come utente claude (claude-auth-check.timer).
+#
+# shortcut: controlla solo che `claude auth status` dica loggato, non quanti
+# giorni mancano alla scadenza (formato dell'output da verificare dopo il
+# primo login, HOME-82); aggiungere l'avviso anticipato quando è noto.
+set -u
+CLAUDE=${1:-claude}
+if out=$("$CLAUDE" auth status 2>&1) && ! grep -qi 'not logged in' <<<"$out"; then
+  exit 0
+fi
+/usr/local/bin/claude-notify "Claude-140: login scaduto" \
+  "claude auth status non risulta loggato. Rifai il login come claude via Tailscale SSH. Output: ${out:0:300}"
+exit 1

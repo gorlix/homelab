@@ -1,0 +1,16 @@
+---
+# Versione fissata della CLI: niente auto-update (DISABLE_AUTOUPDATER nelle
+# managed settings), la sale Renovate con una PR da approvare (ADR-015).
+# renovate: datasource=npm depName=@anthropic-ai/claude-code
+claude_code_version: "2.1.333"
+
+claude_user: claude
+claude_home: /home/claude
+# Una cartella per progetto: <claude_work_dir>/<nome>. Il clone dei repo lo
+# fa HOME-81; finché la cartella non esiste l'unità Remote Control non parte.
+claude_work_dir: /home/claude/work
+
+# Progetti: mappa nome => {spawn, capacity, trusted}. Default vuoto apposta:
+# l'elenco reale non va nel repo pubblico, sta in claude_projects.yml su
+# pve-management (ignorato da git, vedi claude_projects.yml.example).
+claude_projects: {}
