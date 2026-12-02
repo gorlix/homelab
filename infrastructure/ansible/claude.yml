@@ -24,6 +24,7 @@
 # Segreti di Claude-140 da Infisical, cartella prod/Claude-140:
 #   GOTIFY_TOKEN       token dell'app Gotify "Claude-140" (notifiche)
 #   TAILSCALE_AUTHKEY  auth key con tag:claude, serve solo al primo join
+#   GITHUB_TOKEN       token fine-grained di gorlix (gh e git push, HOME-81)
 # Stessa identità e stesso login di infisical_secrets, senza i fetch per gli
 # host Docker. Un segreto mancante non blocca il run: notifiche spente, o
 # niente join a Tailscale, finché non viene creato.
@@ -32,7 +33,7 @@
   connection: local
   gather_facts: false
   vars:
-    claude_secret_names: [GOTIFY_TOKEN, TAILSCALE_AUTHKEY]
+    claude_secret_names: [GOTIFY_TOKEN, TAILSCALE_AUTHKEY, GITHUB_TOKEN]
   tasks:
     - name: Credenziali dell'identità ansible-automation da 1Password
       onepassword.connect.item_info:

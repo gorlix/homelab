@@ -201,3 +201,6 @@
 
 - name: CloudCLI UI
   ansible.builtin.import_tasks: cloudcli.yml
+
+- name: GitHub
+  ansible.builtin.import_tasks: github.yml

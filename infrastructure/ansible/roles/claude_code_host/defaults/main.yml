@@ -17,7 +17,12 @@ claude_home: /home/claude
 # fa HOME-81; finché la cartella non esiste l'unità Remote Control non parte.
 claude_work_dir: /home/claude/work
 
-# Progetti: mappa nome => {spawn, capacity, trusted}. Default vuoto apposta:
+# Identità dei commit delle sessioni. L'email (noreply di GitHub) sta in
+# claude_projects.yml; vuota = git config non toccato.
+claude_git_name: "Claude (Claude-140)"
+claude_git_email: ""
+
+# Progetti: mappa nome => {spawn, capacity, trusted, repo}. Default vuoto apposta:
 # l'elenco reale non va nel repo pubblico, sta in claude_projects.yml su
 # pve-management (ignorato da git, vedi claude_projects.yml.example).
 claude_projects: {}
