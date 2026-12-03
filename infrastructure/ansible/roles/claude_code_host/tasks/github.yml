@@ -46,10 +46,87 @@
 # Clone dei progetti con `repo` nella mappa: un repo per progetto, in
 # <claude_work_dir>/<nome> (spawn worktree). I progetti multi-repo li
 # gestisce un altro blocco (gitlab).
-- name: Clone dei repo GitHub della mappa
+- name: Clone dei repo GitHub della mappa (token di gorlix)
   ansible.builtin.command:
     cmd: runuser -u {{ claude_user }} -- env HOME={{ claude_home }} git clone {{ item.value.repo }} {{ claude_work_dir }}/{{ item.key }}
     creates: "{{ claude_work_dir }}/{{ item.key }}/.git"
-  loop: "{{ claude_projects | dict2items | selectattr('value.repo', 'defined') | list }}"
+  loop: "{{ claude_projects | dict2items | selectattr('value.repo', 'defined') | rejectattr('value.token', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# Repo di un altro owner (un'organizzazione): il token di gorlix non lo copre.
+# `token:` nella mappa è il nome del segreto Infisical, scritto in un file
+# 0600 di claude. Nel clone, credential.helper vuoto azzera gli helper globali
+# (gh, con il token di gorlix) e quello dopo legge il token del progetto: vale
+# anche per le worktree delle sessioni, che condividono la config del repo.
+# shortcut: gh nel repo usa ancora il token di gorlix, per le PR serve
+# `GH_TOKEN=$(cat ~/.config/claude-140/<nome>.token) gh pr create`.
+- name: Cartella dei token dei progetti
+  ansible.builtin.file:
+    path: "{{ claude_home }}/.config/claude-140"
+    state: directory
+    owner: "{{ claude_user }}"
+    group: "{{ claude_user }}"
+    mode: "0700"
+
+- name: Token dei progetti di altri owner
+  ansible.builtin.copy:
+    content: "{{ hostvars['localhost'].claude_secrets[item.value.token] }}\n"
+    dest: "{{ claude_home }}/.config/claude-140/{{ item.key }}.token"
+    owner: "{{ claude_user }}"
+    group: "{{ claude_user }}"
+    mode: "0600"
+  loop: "{{ claude_projects | dict2items | selectattr('value.token', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+  when: hostvars['localhost'].claude_secrets[item.value.token] is defined
+
+- name: Clone dei repo con token proprio
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - "{{ claude_user }}"
+      - --
+      - env
+      - HOME={{ claude_home }}
+      - git
+      - -c
+      - credential.helper=
+      - -c
+      - "credential.helper=!f() { echo username=x-access-token; echo password=$(cat {{ claude_home }}/.config/claude-140/{{ item.key }}.token); }; f"
+      - clone
+      - "{{ item.value.repo }}"
+      - "{{ claude_work_dir }}/{{ item.key }}"
+    creates: "{{ claude_work_dir }}/{{ item.key }}/.git"
+  loop: "{{ claude_projects | dict2items | selectattr('value.token', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Credential helper del progetto nel clone
+  ansible.builtin.copy:
+    content: |
+      [credential]
+      	helper =
+      	helper = "!f() { echo username=x-access-token; echo password=$(cat {{ claude_home }}/.config/claude-140/{{ item.key }}.token); }; f"
+    dest: "{{ claude_home }}/.config/claude-140/{{ item.key }}.gitconfig"
+    owner: "{{ claude_user }}"
+    group: "{{ claude_user }}"
+    mode: "0644"
+  loop: "{{ claude_projects | dict2items | selectattr('value.token', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# include.path invece di scrivere in .git/config: il file sopra resta
+# gestito da Ansible, il clone lo include una volta sola.
+- name: Il clone include il credential helper del progetto
+  ansible.builtin.command:
+    cmd: >-
+      runuser -u {{ claude_user }} -- env HOME={{ claude_home }}
+      git -C {{ claude_work_dir }}/{{ item.key }} config --local include.path
+      {{ claude_home }}/.config/claude-140/{{ item.key }}.gitconfig
+  changed_when: false
+  loop: "{{ claude_projects | dict2items | selectattr('value.token', 'defined') | list }}"
   loop_control:
     label: "{{ item.key }}"
