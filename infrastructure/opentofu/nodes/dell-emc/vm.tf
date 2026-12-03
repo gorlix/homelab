@@ -272,6 +272,20 @@ resource "proxmox_virtual_environment_firewall_rules" "claude" {
     dport   = "53"
   }
 
+  # Eccezione voluta da Ale il 03/12/2026: l'API di pve per il server MCP
+  # proxmox-gorla delle sessioni (HOME-81). Solo la 8006, non SSH. Il token
+  # usato dalla VM è in sola lettura lato MCP (PVE_GORLA_READ_ONLY=true nel
+  # suo .env.mcp); un comando bash con quel token potrebbe comunque chiamare
+  # l'API direttamente: la protezione vera sarebbe un token PVEAuditor.
+  rule {
+    type    = "out"
+    action  = "ACCEPT"
+    comment = "API di pve per il server MCP proxmox-gorla (HOME-81)"
+    dest    = "192.168.10.199"
+    proto   = "tcp"
+    dport   = "8006"
+  }
+
   # Come Maus-117: nessuna rete privata (LAN, rete aziendale dietro il Cisco,
   # CGNAT di Tailscale/Netbird, link-local), Internet libero. Il filtro per
   # dominio lo fa il sandbox di Claude Code, non il bridge (ADR-015 §6).

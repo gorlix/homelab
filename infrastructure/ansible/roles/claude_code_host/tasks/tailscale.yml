@@ -34,16 +34,19 @@
 #   del lavoro). Chi entra e come lo decidono le ACL (sezione "ssh").
 # --advertise-tags=tag:claude: il nodo appartiene al tag, non al mio utente,
 #   così le ACL possono negargli l'accesso al resto del tailnet.
-# --accept-routes=false: se un nodo annuncia la LAN (192.168.10.0/24) la VM
-#   non deve usarla, altrimenti passerebbe dentro il tunnel e il firewall
-#   Proxmox non la vedrebbe.
+# --accept-routes: dal 03/12/2026 acceso (claude_tailscale_accept_routes),
+#   per raggiungere il Proxmox di casa via la subnet route del tailnet (MCP
+#   proxmox-casa, HOME-81). Tailscale dà a un nodo solo le route che le ACL
+#   gli permettono: con tag:claude limitato a quell'host:8006 la VM riceve
+#   quella sola destinazione, non le LAN intere. Da verificare dopo ogni
+#   modifica delle ACL con `ip route show table 52`.
 # --accept-dns=false: resolv.conf resta quello di cloud-init.
 - name: Entra nel tailnet
   ansible.builtin.command:
     cmd: >-
       tailscale up --auth-key={{ hostvars['localhost'].claude_secrets.TAILSCALE_AUTHKEY }}
       --ssh --advertise-tags=tag:claude --hostname=claude-140
-      --accept-routes=false --accept-dns=false
+      --accept-routes={{ claude_tailscale_accept_routes | lower }} --accept-dns=false
   register: tailscale_up
   no_log: true
   when: >-
@@ -54,7 +57,7 @@
 # valore cambiato a mano senza rifare il login. --auto-update: Tailscale si
 # aggiorna da solo, è la porta d'ingresso della VM.
 - name: Opzioni di Tailscale
-  ansible.builtin.command: tailscale set --ssh --accept-routes=false --accept-dns=false --auto-update
+  ansible.builtin.command: tailscale set --ssh --accept-routes={{ claude_tailscale_accept_routes | lower }} --accept-dns=false --auto-update
   changed_when: false
   when: >-
     (tailscale_status.stdout | default('{}') | from_json).BackendState | default('') == 'Running'

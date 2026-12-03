@@ -11,6 +11,15 @@ cloudcli_version: "1.37.11"
 cloudcli_dir: "{{ claude_home }}/.local/cloudcli/{{ cloudcli_version }}"
 cloudcli_port: 3001
 
+# Route del tailnet sulla VM (vedi tasks/tailscale.yml): quali arrivano lo
+# decidono le ACL di tag:claude, non questo flag.
+claude_tailscale_accept_routes: true
+
+# uv per i server MCP Python (proxmox-mcp-server via uvx), installato come
+# claude dall'installer ufficiale a versione fissata.
+# renovate: datasource=pypi depName=uv
+uv_version: "0.13.12"
+
 claude_user: claude
 claude_home: /home/claude
 # Una cartella per progetto: <claude_work_dir>/<nome>. Il clone dei repo lo
