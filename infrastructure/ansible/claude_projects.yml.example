@@ -7,6 +7,8 @@
 # trusted:  per ora sempre false (decisione del 01/12/2026, da rivalutare dopo
 #           HOME-83); il ruolo rifiuta true finché il modo auto non è implementato
 # repo:     (facoltativo) URL https del repo GitHub, clonato in work/<nome>
+# token:    (facoltativo) nome del segreto Infisical (prod/Claude-140) per un
+#           repo che il token di gorlix non copre, es. GITHUB_TOKEN_ROTARACT
 claude_projects:
   esempio-repo:
     spawn: worktree
