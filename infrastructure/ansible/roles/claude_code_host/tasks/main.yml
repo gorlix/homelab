@@ -77,6 +77,17 @@
       bash /usr/local/share/claude-install.sh {{ claude_code_version }}
     creates: "{{ claude_home }}/.local/share/claude/versions/{{ claude_code_version }}"
 
+# uv (uvx) per i server MCP Python, nella stessa ~/.local/bin di claude.
+# Il file marcatore con la versione rende il task idempotente e fa
+# reinstallare quando cambia uv_version.
+- name: Installa uv {{ uv_version }} per l'utente claude
+  ansible.builtin.shell:
+    cmd: >-
+      curl -LsSf https://astral.sh/uv/{{ uv_version }}/install.sh
+      | runuser -u {{ claude_user }} -- env HOME={{ claude_home }} UV_NO_MODIFY_PATH=1 sh
+      && runuser -u {{ claude_user }} -- touch {{ claude_home }}/.local/share/uv-{{ uv_version }}.installed
+    creates: "{{ claude_home }}/.local/share/uv-{{ uv_version }}.installed"
+
 - name: Cartella delle managed settings
   ansible.builtin.file:
     path: /etc/claude-code
