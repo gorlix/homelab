@@ -1,0 +1,82 @@
+---
+# Accesso da T3 Code (ADR-016, HOME-85): T3 desktop sul PC si collega via SSH
+# come utente claude, installa il proprio runtime in ~/.t3/runtime e ci parla
+# con un forwarding locale. L'SSH arriva da Internet solo attraverso un
+# Cloudflare Tunnel dedicato, con Cloudflare Access davanti: nessuna porta
+# nuova in ingresso, firewall.tf non cambia.
+
+# T3 avvia il server remoto in una shell non interattiva, che non legge il
+# PATH di ~/.bashrc: senza symlink non trova ~/.local/bin/claude
+# (pingdotgg/t3code#4761). La home è 0700: il link funziona solo per claude.
+- name: claude nel PATH di sistema
+  ansible.builtin.file:
+    src: "{{ claude_home }}/.local/bin/claude"
+    dest: /usr/local/bin/claude
+    state: link
+    force: true
+    follow: false
+
+- name: sshd solo a chiave, utenti e forwarding limitati
+  ansible.builtin.template:
+    src: sshd-claude.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-claude140.conf
+    mode: "0644"
+    # Il file da solo deve essere una configurazione valida: un errore qui
+    # chiuderebbe fuori anche Ansible al reload.
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Ricarica sshd
+
+# Repository ufficiale di Cloudflare, come per Tailscale: aggiornamenti di
+# sicurezza in giornata. La chiave è già dearmored (.gpg), apt la legge così.
+- name: Chiave del repository Cloudflare
+  ansible.builtin.command:
+    cmd: curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
+    creates: /usr/share/keyrings/cloudflare-main.gpg
+
+- name: Repository cloudflared
+  ansible.builtin.copy:
+    content: "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main\n"
+    dest: /etc/apt/sources.list.d/cloudflared.list
+    mode: "0644"
+
+- name: Installa cloudflared
+  ansible.builtin.apt:
+    name: cloudflared
+    update_cache: true
+
+- name: Cartella di cloudflared
+  ansible.builtin.file:
+    path: /etc/cloudflared
+    state: directory
+    mode: "0700"
+
+# Il token del tunnel sta su Infisical (prod/Claude-140). Senza token il
+# servizio non viene installato: niente tunnel finché non lo crei.
+- name: Token del tunnel, leggibile solo da root
+  ansible.builtin.copy:
+    content: "TUNNEL_TOKEN={{ hostvars['localhost'].claude_secrets.CLOUDFLARE_TUNNEL_TOKEN }}\n"
+    dest: /etc/cloudflared/claude140.env
+    mode: "0600"
+  no_log: true
+  notify: Riavvia cloudflared
+  when: hostvars['localhost'].claude_secrets.CLOUDFLARE_TUNNEL_TOKEN is defined
+
+- name: Unità systemd di cloudflared
+  ansible.builtin.template:
+    src: cloudflared-ssh.service.j2
+    dest: /etc/systemd/system/cloudflared-ssh.service
+    mode: "0644"
+  notify:
+    - Ricarica systemd
+    - Riavvia cloudflared
+  when: hostvars['localhost'].claude_secrets.CLOUDFLARE_TUNNEL_TOKEN is defined
+
+- name: Applica subito l'unità
+  ansible.builtin.meta: flush_handlers
+
+- name: cloudflared attivo
+  ansible.builtin.systemd:
+    name: cloudflared-ssh.service
+    enabled: true
+    state: started
+  when: hostvars['localhost'].claude_secrets.CLOUDFLARE_TUNNEL_TOKEN is defined

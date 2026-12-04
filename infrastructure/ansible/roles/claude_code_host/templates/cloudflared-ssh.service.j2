@@ -1,0 +1,25 @@
+# Cloudflare Tunnel di Claude-140 (ADR-016): porta l'SSH della VM su un
+# hostname protetto da Cloudflare Access. Le regole (hostname → ssh://localhost:22)
+# stanno nella dashboard di Cloudflare, legate al token; qui solo il connettore.
+[Unit]
+Description=Cloudflare Tunnel per SSH (T3 Code)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# TUNNEL_TOKEN, letto da systemd come root: il processo non vede il file.
+EnvironmentFile=/etc/cloudflared/claude140.env
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run
+# Utente effimero senza home né privilegi: cloudflared fa solo traffico in
+# uscita e apre una connessione a localhost:22.
+DynamicUser=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

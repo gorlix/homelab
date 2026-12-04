@@ -7,3 +7,14 @@
   ansible.builtin.systemd:
     name: cloudcli.service
     state: restarted
+
+# reload, non restart: le sessioni SSH aperte (Ansible compreso) restano su.
+- name: Ricarica sshd
+  ansible.builtin.systemd:
+    name: ssh
+    state: reloaded
+
+- name: Riavvia cloudflared
+  ansible.builtin.systemd:
+    name: cloudflared-ssh.service
+    state: restarted

@@ -35,3 +35,11 @@ claude_git_email: ""
 # l'elenco reale non va nel repo pubblico, sta in claude_projects.yml su
 # pve-management (ignorato da git, vedi claude_projects.yml.example).
 claude_projects: {}
+
+# Accesso da T3 Code (ADR-016). Chiavi pubbliche SSH dei PC da cui uso T3,
+# una per riga di authorized_keys; l'elenco reale sta in claude_projects.yml.
+# Vuoto = nessun accesso via tunnel.
+claude_t3_pubkeys: []
+# pve-management, l'unico host da cui debian (sudo) può entrare via SSH: lo
+# stesso IP che il firewall Proxmox fa passare sulla 22 (firewall.tf).
+claude_mgmt_ip: 192.168.10.200
