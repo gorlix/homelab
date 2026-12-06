@@ -217,5 +217,9 @@
 - name: GitHub
   ansible.builtin.import_tasks: github.yml
 
+# Dopo github.yml: usa la cartella ~/.config/claude-140 creata lì.
+- name: Segreti delle sessioni (1Password, Infisical)
+  ansible.builtin.import_tasks: secrets.yml
+
 - name: Accesso da T3 Code (sshd, Cloudflare Tunnel)
   ansible.builtin.import_tasks: t3.yml
