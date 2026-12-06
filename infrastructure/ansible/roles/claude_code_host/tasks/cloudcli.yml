@@ -42,6 +42,26 @@
     creates: "{{ cloudcli_dir }}/node_modules/.bin/cloudcli"
   notify: Riavvia CloudCLI
 
+# Browser di CloudCLI: le sessioni pilotano un Chromium con Playwright.
+# CloudCLI porta solo playwright-core, senza browser. Si usa la sua CLI, così
+# la revisione di Chromium è quella che la versione di CloudCLI si aspetta.
+# Le dipendenze di sistema (apt) da root; il browser in ~/.cache dell'utente
+# claude. Il browser naviga solo su Internet: LAN e reti private restano
+# bloccate dal firewall della VM. Il marcatore per versione fa reinstallare
+# quando cambia cloudcli_version.
+- name: Dipendenze di sistema di Chromium per il Browser di CloudCLI
+  ansible.builtin.command:
+    cmd: node {{ cloudcli_dir }}/node_modules/playwright-core/cli.js install-deps chromium
+    creates: "{{ claude_home }}/.cache/ms-playwright/.deps-{{ cloudcli_version }}"
+
+- name: Chromium per il Browser di CloudCLI
+  ansible.builtin.command:
+    cmd: >-
+      runuser -u {{ claude_user }} -- env HOME={{ claude_home }} sh -c
+      'node {{ cloudcli_dir }}/node_modules/playwright-core/cli.js install chromium
+      && touch {{ claude_home }}/.cache/ms-playwright/.deps-{{ cloudcli_version }}'
+    creates: "{{ claude_home }}/.cache/ms-playwright/.deps-{{ cloudcli_version }}"
+
 - name: Unità systemd di CloudCLI
   ansible.builtin.template:
     src: cloudcli.service.j2
