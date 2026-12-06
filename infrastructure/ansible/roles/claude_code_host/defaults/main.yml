@@ -43,3 +43,11 @@ claude_t3_pubkeys: []
 # pve-management, l'unico host da cui debian (sudo) può entrare via SSH: lo
 # stesso IP che il firewall Proxmox fa passare sulla 22 (firewall.tf).
 claude_mgmt_ip: 192.168.10.200
+
+# Segreti di prod/Claude-140 che finiscono nell'ambiente delle sessioni
+# (tasks/secrets.yml, HOME-86). I nomi sono quelli che leggono `op` e il
+# server MCP di Infisical, così non serve rinominarli.
+claude_session_secret_names:
+  - OP_SERVICE_ACCOUNT_TOKEN
+  - INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+  - INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
