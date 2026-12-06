@@ -8,32 +8,38 @@ Repository GitHub pubblico che documenta e — progressivamente — definisce co
 
 ## Hardware (fisso, non modificare senza conferma esplicita)
 
-| Nodo | CPU | Ruolo |
-|---|---|---|
-| `dell-emc` | 16 × Intel Xeon Silver 4110 @ 2.10GHz | Produzione + sperimentazione + k8s (WIP) |
-| `hp-laptop` | 4 × Intel Core i5-6200U @ 2.30GHz | Hub domotico, Traefik, Tailscale, AdGuard primario |
-| `thinkcentre` | 4 × Intel Core i3-4130 @ 3.40GHz | Frigate NVR, AdGuard backup |
+| Nodo | Nome nodo Proxmox | CPU | RAM | Ruolo |
+|---|---|---|---|---|
+| `dell-emc` | `pve` | 16 × Intel Xeon Silver 4110 @ 2.10GHz | 47 GiB | Produzione + sperimentazione + k8s (WIP) |
+| `hp-laptop` | `portatile` | 4 × Intel Core i5-6200U @ 2.30GHz | 16 GB | Traefik, Cloudflare Tunnel, Tailscale, AdGuard primario |
+| `zima` (ZimaBlade) | `zima` | 4 × Intel Atom E3950 @ 1.60GHz | 16 GB | Home Assistant (dal 15/10/2026) |
+| `thinkcentre` | `thinkcentre1` | 4 × Intel Core i3-4130 @ 3.40GHz | 8 GB | Frigate NVR, AdGuard backup |
 
-Tutti e 3 su **Proxmox VE**.
+Tutti e 4 su **Proxmox VE**. Nei comandi e negli MCP (`proxmox-casa`, `proxmox-gorla`) i nodi si chiamano con il nome Proxmox, non con l'alias usato nella doc.
 
 **Topologia multi-sito (2 region) — vedi ADR-005:**
-- **Region A — Casa:** `hp-laptop` + `thinkcentre` in **cluster Proxmox** sulla stessa LAN. Cloudflare Tunnel proprio + Traefik su `hp-laptop`. Tailscale **solo** su `hp-laptop`.
+- **Region A — Casa:** `hp-laptop`, `zima` e `thinkcentre` nel **cluster Proxmox `Casa`** (3 nodi, quorum a 3) sulla stessa LAN. Cloudflare Tunnel proprio + Traefik su `hp-laptop`. Tailscale **solo** su `hp-laptop`.
 - **Region B — Ditta:** `dell-emc` Proxmox **standalone**, VLAN dedicata dietro firewall Cisco **gestito da terzi** (rete non controllata dall'autore). Cloudflare Tunnel ad-hoc + Traefik propri. Nodo Tailscale proprio.
 - **Interconnessione:** overlay Tailscale `hp-laptop` ↔ `dell-emc`. `thinkcentre` niente Tailscale (raggiungibile solo dentro LAN casa).
 - Ogni region ha esposizione indipendente (tunnel + Traefik propri): domini di guasto separati, nessuna porta in ingresso, solo traffico in uscita. Vincolo chiave: la rete della Region B non è modificabile dall'autore.
 
 ## Servizi attuali per nodo
 
-**hp-laptop**
-- Home Assistant (hub domotica — componente di punta, da documentare con cura). Backup 3-2-1 multi-destinazione: Cloudflare R2 (2 copie: milestone + daily), Google Drive (4 copie: milestone, daily, parziali solo-Zigbee), copia locale sul dispositivo
-- Traefik (reverse proxy)
-- Tailscale
-- AdGuard Home (istanza primaria/origin)
-- Cloudflare Tunnel
+**hp-laptop** (`portatile`, tutte LXC)
+- Traefik (reverse proxy) — LXC 110
+- Tailscale — LXC 106
+- AdGuard Home (istanza primaria/origin) — LXC 108
+- Cloudflare Tunnel — LXC 102
+- nginx-proxy-manager — LXC 103
+- Docker — LXC 105
+- Netbird — LXC 101, ferma
 
-**thinkcentre**
-- Frigate (videosorveglianza)
-- AdGuard Home (istanza backup/replica)
+**zima** (ZimaBlade)
+- Home Assistant OS (hub domotica — componente di punta, da documentare con cura) — VM 100, migrata da `hp-laptop` il 15/10/2026, disco su `local-btrfs` a disco singolo, dongle Zigbee e Bluetooth in passthrough. Backup 3-2-1 multi-destinazione: Cloudflare R2 (2 copie: milestone + daily), Google Drive (4 copie: milestone, daily, parziali solo-Zigbee), copia locale sul dispositivo. Nessun job vzdump della VM nel cluster
+
+**thinkcentre** (`thinkcentre1`)
+- Frigate (videosorveglianza) — LXC 120
+- AdGuard Home (istanza backup/replica) — da verificare: al 06/12/2026 non compare come guest Proxmox del nodo
 
 **dell-emc**
 - Bot pubblici (hosting)
