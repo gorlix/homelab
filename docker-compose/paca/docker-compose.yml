@@ -156,7 +156,7 @@ services:
 
   # API (Go backend)
   api:
-    image: ${PACA_API_IMAGE:-pacaai/paca-api:0.22.0}
+    image: ${PACA_API_IMAGE:-pacaai/paca-api:0.22.2}
     restart: unless-stopped
     environment:
       ENV: ${ENVIRONMENT:-production}
