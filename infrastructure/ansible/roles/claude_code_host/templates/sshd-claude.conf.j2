@@ -1,0 +1,24 @@
+# Gestito da Ansible (ruolo claude_code_host, ADR-016). Prefisso 10-: sshd
+# tiene il primo valore che legge, così queste righe vincono su
+# 50-cloud-init.conf e sul sshd_config di Debian.
+
+# Solo chiavi: niente password né keyboard-interactive, root mai.
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey
+
+# Chi entra e da dove. Dal tunnel Cloudflare le connessioni arrivano da
+# localhost (cloudflared gira sulla VM): lì entra solo claude. debian, che ha
+# sudo, solo da pve-management per Ansible. claude anche da pve-management per
+# il backup notturno (chiave con command= forzato).
+AllowUsers claude@127.0.0.1 claude@::1 claude@{{ claude_mgmt_ip }} debian@{{ claude_mgmt_ip }}
+
+# Forwarding: T3 usa solo il forwarding locale (-L) verso il proprio server.
+# Il resto è spento per tutti; il limite alla destinazione del -L sta in
+# authorized_keys (permitopen).
+AllowAgentForwarding no
+AllowStreamLocalForwarding no
+X11Forwarding no
+PermitTunnel no
+PermitListen none

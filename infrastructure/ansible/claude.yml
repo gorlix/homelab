@@ -27,6 +27,7 @@
 #   GITHUB_TOKEN       token fine-grained di gorlix (gh e git push, HOME-81)
 #   GITHUB_TOKEN_*     token per repo di altri owner (un'organizzazione), usati
 #                      dai progetti con `token:` nella mappa
+#   CLOUDFLARE_TUNNEL_TOKEN  token del tunnel SSH per T3 Code (ADR-016)
 # Stessa identità e stesso login di infisical_secrets, senza i fetch per gli
 # host Docker. Un segreto mancante non blocca il run: notifiche spente, o
 # niente join a Tailscale, finché non viene creato.
@@ -35,7 +36,7 @@
   connection: local
   gather_facts: false
   vars:
-    claude_secret_names: [GOTIFY_TOKEN, TAILSCALE_AUTHKEY, GITHUB_TOKEN, GITHUB_TOKEN_ROTARACT]
+    claude_secret_names: [GOTIFY_TOKEN, TAILSCALE_AUTHKEY, GITHUB_TOKEN, GITHUB_TOKEN_ROTARACT, CLOUDFLARE_TUNNEL_TOKEN]
   tasks:
     - name: Credenziali dell'identità ansible-automation da 1Password
       onepassword.connect.item_info:

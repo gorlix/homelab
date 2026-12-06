@@ -3,6 +3,8 @@
 # versione fissata, managed settings, unità Remote Control per progetto,
 # notifiche Gotify, controllo del login, accesso per il backup.
 #
+# Accesso da T3 Code via Cloudflare Tunnel in t3.yml (ADR-016, HOME-85).
+#
 # Cosa NON fa: login Claude (/login interattivo, HOME-82), clone dei repo e
 # token (HOME-81), Tailscale e CloudCLI (HOME-80). Le unità Remote Control
 # vengono solo installate: la prima volta in ogni cartella `claude
@@ -184,9 +186,10 @@
 # raggiungere né pve né Management (firewall). La chiave può solo produrre
 # l'archivio di ~/.claude senza .credentials.json: command= forzato e
 # restrict (niente shell, port forwarding, pty).
-# Unica chiave del file: riscritto a ogni run, così una chiave aggiunta da una
-# sessione sparisce al giro successivo. Io entro con Tailscale SSH, che non
-# legge authorized_keys.
+# Accanto, le chiavi di T3 Code (ADR-016), con shell e solo il forwarding
+# locale verso il server T3. Il template è l'unico contenuto del file:
+# riscritto a ogni run, così una chiave aggiunta da una sessione sparisce al
+# giro successivo. Tailscale SSH non legge authorized_keys.
 - name: Cartella .ssh dell'utente claude
   ansible.builtin.file:
     path: "{{ claude_home }}/.ssh"
@@ -194,18 +197,16 @@
     owner: "{{ claude_user }}"
     group: "{{ claude_user }}"
     mode: "0700"
-  when: claude_backup_pubkey is defined
+  when: claude_backup_pubkey is defined or claude_t3_pubkeys | length > 0
 
-- name: Accesso per il backup notturno
-  ansible.builtin.copy:
-    content: >
-      command="tar -C {{ claude_home }} -czf - --exclude=.claude/.credentials.json .claude",restrict
-      {{ claude_backup_pubkey }}
+- name: Chiavi autorizzate (backup notturno e T3 Code)
+  ansible.builtin.template:
+    src: authorized_keys.j2
     dest: "{{ claude_home }}/.ssh/authorized_keys"
     owner: "{{ claude_user }}"
     group: "{{ claude_user }}"
     mode: "0600"
-  when: claude_backup_pubkey is defined
+  when: claude_backup_pubkey is defined or claude_t3_pubkeys | length > 0
 
 - name: Tailscale
   ansible.builtin.import_tasks: tailscale.yml
@@ -215,3 +216,6 @@
 
 - name: GitHub
   ansible.builtin.import_tasks: github.yml
+
+- name: Accesso da T3 Code (sshd, Cloudflare Tunnel)
+  ansible.builtin.import_tasks: t3.yml

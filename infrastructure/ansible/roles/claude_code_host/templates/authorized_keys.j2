@@ -1,0 +1,13 @@
+# Gestito da Ansible (ruolo claude_code_host): riscritto a ogni run, una
+# chiave aggiunta a mano o da una sessione sparisce al giro successivo.
+{% if claude_backup_pubkey is defined %}
+# Backup notturno da pve-management (ADR-015 §11): può solo produrre
+# l'archivio di ~/.claude, senza shell né forwarding.
+command="tar -C {{ claude_home }} -czf - --exclude=.claude/.credentials.json .claude",restrict {{ claude_backup_pubkey }}
+{% endif %}
+{% for key in claude_t3_pubkeys %}
+# T3 Code via Cloudflare Tunnel (ADR-016): shell e forwarding locale solo
+# verso il server T3 sulla VM (127.0.0.1), niente agent, X11 o tunnel verso
+# altri host.
+restrict,pty,port-forwarding,permitopen="127.0.0.1:*",permitopen="localhost:*" {{ key }}
+{% endfor %}

@@ -24,6 +24,12 @@ claude_projects:
 # ~/.claude (scripts/claude140-backup.sh). La privata resta su pve-management.
 claude_backup_pubkey: "ssh-ed25519 AAAA... claude140-backup@Management"
 
+# Chiavi pubbliche dei PC da cui uso T3 Code via Cloudflare Tunnel (ADR-016).
+# Le private restano nel 1Password SSH agent dei PC, mai su disco.
+claude_t3_pubkeys:
+  - "ssh-ed25519 AAAA... t3-lavoro"
+  - "ssh-ed25519 AAAA... t3-casa"
+
 # Email dei commit delle sessioni: l'indirizzo noreply di GitHub dell'account
 # (gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"').
 claude_git_email: "12345+utente@users.noreply.github.com"
