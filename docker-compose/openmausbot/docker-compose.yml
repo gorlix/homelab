@@ -43,6 +43,18 @@ services:
       OMB_WEBHOOK_PORT: "8800"
       OMB_PUBLIC_URL: https://maus.alessandrogorla.it
       OMB_WEBHOOK_PUBLIC_URL: https://maus.alessandrogorla.it
+      # Sandbox dei bot (bubblewrap) spenta (HOME-90). Da v0.1.193 l'immagine
+      # server (OMB_SERVER_IMAGE=1) la prova da sola all'avvio: se parte, i
+      # comandi dei bot raggiungono solo Internet e non host.docker.internal,
+      # cioè i desktop dei bot (HOME-61) smettono di funzionare. Spenta per
+      # tenere il comportamento di prima dell'upgrade; accenderla è una
+      # decisione a parte (va rivista la rete dei desktop).
+      OMB_BOT_BOX: "0"
+      # Niente dati d'uso né check-in giornaliero anonimo verso upstream
+      # (variabili introdotte in v0.1.195). La telemetria di Claude Code
+      # segue le impostazioni di Claude Code, non queste.
+      OMB_TELEMETRY: "0"
+      OMB_DAILY_CHECKIN: "0"
     # Il server gira come maus (non root) e non gli serve nessuna capability:
     # Chrome parte già con --no-sandbox dentro un container (lo decide
     # agent-browser). Se un aggiornamento dovesse romperlo, il primo
