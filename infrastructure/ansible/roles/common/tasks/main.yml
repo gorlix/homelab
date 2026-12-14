@@ -28,10 +28,15 @@
 # primo tofu apply che ha superato l'installazione pacchetti si è fermato proprio
 # qui). L'integrazione LXC-Proxmox non passa da questo agente.
 
+# curl e non get_url: l'ansible-core 2.14 di pve-management passa a
+# HTTPSConnection un argomento cert_file che Python 3.12 non ha più, e
+# get_url fallisce sulle VM Rocky 10 (Netbird-141, 14/12/2026). Stesso
+# problema e stessa soluzione di claude_code_host. creates: non riscarica il
+# file a ogni giro, come get_url senza force.
 - name: Aggiungi il repository ufficiale Docker
-  get_url:
-    url: https://download.docker.com/linux/centos/docker-ce.repo
-    dest: /etc/yum.repos.d/docker-ce.repo
+  ansible.builtin.command:
+    cmd: curl -fsSL -o /etc/yum.repos.d/docker-ce.repo https://download.docker.com/linux/centos/docker-ce.repo
+    creates: /etc/yum.repos.d/docker-ce.repo
 
 - name: Installa Docker e Docker Compose Plugin
   dnf:
