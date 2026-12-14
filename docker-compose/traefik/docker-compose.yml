@@ -120,7 +120,7 @@ services:
   # file senza riavvio. Occupazione massima ~100 MB. Le righe scritte tra copia
   # e troncamento si perdono: accettabile per un log di sola consultazione.
   accesslog-rotate:
-    image: alpine:3.24
+    image: alpine:3.25
     container_name: traefik-accesslog-rotate
     restart: unless-stopped
     environment:

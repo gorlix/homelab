@@ -111,7 +111,7 @@ services:
   # Restore: fermare omb, svuotare il volume, estrarre l'archivio in /data con
   # proprietario maus, riavviare.
   backup:
-    image: alpine:3.24
+    image: alpine:3.25
     restart: unless-stopped
     environment:
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
