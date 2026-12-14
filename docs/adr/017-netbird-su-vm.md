@@ -19,7 +19,7 @@ related:
 
 | | |
 |---|---|
-| **Stato** | Accettato: VM create e collegate a NetBird Cloud, route tra le LAN configurate; da fare la prova del traffico tra le LAN e la dismissione di `Netbird-113` |
+| **Stato** | Accettato: VM create e collegate a NetBird Cloud, route tra le LAN verificate nei due sensi (14/12/2026), `Netbird-113` dismessa |
 | **Data** | 2026-12-14 |
 | **Nodi coinvolti** | `dell-emc` (VM `Netbird-141`), `portatile` (VM 141 `Netbird-casa`) |
 | **Task** | epic HOME-94 (HOME-95…99) |
@@ -63,12 +63,12 @@ Le tre modifiche valgono solo dove `rpm -E %rhel` è `10`: le LXC Rocky 9 non ca
 - Due peer NetBird, uno per region, sullo stesso account Cloud. Tailscale resta com'è.
 - `var.vms` esiste e funziona: una prossima migrazione da LXC a VM è una voce in `variables.tf` più i servizi.
 - Il ruolo `common` ora gestisce sia Rocky 9 (LXC) sia Rocky 10 (VM).
-- `Netbird-113` è stata tolta dai servizi Ansible (per non registrarla con la chiave nuova) e va dismessa (HOME-98).
+- `Netbird-113` è stata dismessa (HOME-98): route `192.168.10.0/24`, exit node e la policy `Region Internal` su NetBird Cloud sono passati a `Netbird-141` prima del destroy della LXC.
 
 ## Da tenere presente
 
 - **Dipendenza da un SaaS.** Se NetBird Cloud non risponde, i tunnel già aperti restano su, ma un peer non ne apre di nuovi. Gli account e le policy stanno fuori dal repo.
-- **La VM di casa è fuori IaC**, ed è stata configurata a mano: IP statico, NetBird da repository dnf, `ip_forward`. Per entrarci durante il setup è servito abilitare il login di root con password via SSH, togliere il filtro su `guest-exec` del guest agent e attivare un booleano SELinux che poi non è servito: sono da ripulire.
+- **La VM di casa è fuori IaC**, ed è stata configurata a mano: IP statico, NetBird da repository dnf, `ip_forward`. Per entrarci durante il setup è servito abilitare il login di root con password via SSH, togliere il filtro su `guest-exec` del guest agent e attivare un booleano SELinux che poi non è servito. Ho scelto di lasciarli così: la VM sta solo sulla LAN di casa, ma chi è sulla LAN può provare la password di root via SSH, e chi ha l'API Proxmox di casa può lanciare comandi nella VM dal guest agent.
 - **Il guest agent non sostituisce `pct enter`.** Su Rocky 10 i comandi lanciati via `guest-exec` girano nel dominio SELinux `virt_qemu_ga_t`, che non può scrivere in `/etc` né parlare con il demone NetBird. Per entrare in `Netbird-141` c'è `scripts/vmssh.sh` su `pve-management` (chiave da 1Password). `Netbird-141` ha il guest agent spento in `vms.tf`.
 - **Ditta → casa non funziona per tutta la LAN.** Il gateway della Ditta è il Cisco gestito da terzi, quindi niente route statica verso `192.168.1.0/24`: raggiungono casa solo la VM e gli altri peer NetBird. Casa → Ditta funziona per tutta la LAN solo con una route statica sul router di casa verso `192.168.1.141`.
 - **Firewall e masquerade.** `Netbird-141` ha ipfilter: il traffico che arriva da casa e va verso la LAN della Ditta passa solo se la route su NetBird ha il masquerade attivo, perché altrimenti esce con un IP di origine che la VM non può usare.
