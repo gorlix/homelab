@@ -155,47 +155,6 @@ variable "containers" {
       services  = []
     }
 
-    # LXC dedicata per il client Netbird (netbird.io), mesh VPN WireGuard-based
-    # in affiancamento a Tailscale — test, non sostituzione. Backend Netbird Cloud
-    # (SaaS), non self-hosted. Isolata in una LXC propria come Paca-120/Minder-130
-    # invece che dentro Traefik-110: nessuna relazione con Traefik/cloudflared.
-    # tun_device = true perché il client deve creare un'interfaccia WireGuard
-    # (richiede /dev/net/tun + NET_ADMIN, non garantiti di default in un container
-    # unprivileged con solo nesting).
-    #
-    # vmid 113, non 101 né 102: la migrazione a Terraform di dell-emc è graduale,
-    # questo file NON è l'inventario completo delle VM/container reali su pve.
-    # Due tentativi falliti il 30/09/2026 prima di questo: vmid 101 era un LXC
-    # Twingate esistente (mai dichiarato qui), vmid 102 una VM QEMU
-    # "Nextcloud-Ale" da 200G (ID condivisi tra VM e container in Proxmox, non
-    # solo tra container — pct list da solo non basta). Entrambe verificate
-    # intatte dopo l'incidente, rimosse a mano dallo state (tofu state rm).
-    # 113 verificato libero con `pvesh get /cluster/resources --type vm`
-    # (unione VM+container in un colpo solo), non con liste separate. Prima di
-    # aggiungere un nuovo container qui, ripetere quella query sul nodo reale.
-    "Netbird-113" = {
-      vmid    = 113
-      ip      = "192.168.10.113/24"
-      gateway = "192.168.10.254"
-      cores   = 1
-      # 512 (valore iniziale) era insufficiente: il ruolo comune fa un `dnf
-      # update -y "*"` completo su ogni nodo (non solo Netbird), e su un Rocky
-      # Linux 9 fresco senza swap questo ha saturato la cgroup memory al 99%
-      # (533M/536M, verificato dal vivo) fino a bloccare pct exec/sshd — non un
-      # problema di rete, di lock o di configurazione. 2048, come
-      # Traefik-110/Minder-130 (stesso schema: nodo leggero ma comunque deve
-      # reggere l'update completo + Docker).
-      memory     = 2048
-      disk_size  = 8
-      # Vuota dal 14/12/2026 (HOME-94): la LXC va dismessa (HOME-98) e un giro
-      # di Ansible la registrerebbe con la setup key nuova, come secondo peer
-      # con lo stesso nome di Netbird-141. Il container già avviato resta com'è
-      # fino alla dismissione. Cambiare services non tocca la LXC: finisce
-      # solo nell'inventario Ansible.
-      services   = []
-      tun_device = true
-    }
-
     # LXC dedicata al runner GitLab CI: monta docker.sock per l'executor
     # docker, quindi ogni job è di fatto root su questa LXC. Isolata per lo
     # stesso motivo di Paca-120/Minder-130: niente dati né altri servizi qui.
@@ -311,8 +270,8 @@ variable "vms" {
   description = "Mappa delle VM Rocky da creare su Proxmox"
   default = {
     # Client NetBird (NetBird Cloud) e routing peer della LAN 192.168.10.0/24
-    # verso casa (HOME-95). Sostituisce la LXC Netbird-113, da dismettere
-    # quando questa è collegata (HOME-98). Il control plane self-hosted dietro
+    # verso casa (HOME-95). Ha sostituito la LXC Netbird-113, dismessa il
+    # 14/12/2026 (HOME-98). Il control plane self-hosted dietro
     # il Cloudflare Tunnel è stato provato e scartato il 14/12/2026: Cloudflare
     # perde i trailer gRPC sugli hostname pubblici del Tunnel (HOME-94). vmid e IP liberi su pve il
     # 14/12/2026 (cluster resources via API); l'IP va comunque verificato con
