@@ -193,16 +193,33 @@ all:
           op_item_title: "${name}-ssh"
           services: ${jsonencode(config.services)}
 %{endfor~}
+%{for name, config in var.vms~}
+        ${name}:
+          ansible_host: ${config.ip}
+          ansible_user: rocky
+          op_item_title: "${name}-ssh"
+          services: ${jsonencode(config.services)}
+%{endfor~}
 EOT
 }
 
 # AUTOMAZIONE FINALE: trigger automatico di Ansible in sequenza, non appena i
 # container sono su e l'inventory è stato rigenerato.
+# Chiavi di LXC e VM insieme: Ansible le usa tutte dallo stesso ssh-agent e
+# le registra su 1Password con lo stesso ruolo. I nomi non si sovrappongono
+# perché vmid e nomi sono unici su pve.
+locals {
+  all_ssh_keys = merge(tls_private_key.container_ssh_keys, tls_private_key.vm_ssh_keys)
+}
+
 resource "terraform_data" "run_ansible" {
   # Le regole firewall prima di Ansible: con il firewall di Maus-117/Rakazo-118 attivo e
   # le regole non ancora scritte, l'SSH da pve-management cadrebbe nel DROP.
   depends_on = [
     proxmox_virtual_environment_container.rocky_targets,
+    proxmox_virtual_environment_vm.rocky,
+    proxmox_virtual_environment_firewall_options.vms,
+    proxmox_virtual_environment_firewall_rules.vms,
     local_file.ansible_inventory,
     proxmox_virtual_environment_firewall_options.isolated,
     proxmox_virtual_environment_firewall_rules.isolated,
@@ -234,7 +251,7 @@ resource "terraform_data" "run_ansible" {
       trap 'ssh-agent -k >/dev/null 2>&1; [ -n "$SECRETS_FILE" ] && shred -u "$SECRETS_FILE" 2>/dev/null' EXIT
 
       eval $(ssh-agent -s) > /dev/null
-%{for name, key in tls_private_key.container_ssh_keys ~}
+%{for name, key in local.all_ssh_keys ~}
       ssh-add - <<'EOF'
 ${key.private_key_openssh}
 EOF
@@ -245,7 +262,7 @@ EOF
       cat > "$SECRETS_FILE" <<'JSONEOF'
 ${jsonencode({
   container_ssh_keys = {
-    for name, key in tls_private_key.container_ssh_keys : name => {
+    for name, key in local.all_ssh_keys : name => {
       op_item_title = "${name}-ssh"
       public_key    = trimspace(key.public_key_openssh)
       private_key   = key.private_key_openssh

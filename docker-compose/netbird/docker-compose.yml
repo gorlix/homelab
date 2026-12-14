@@ -7,21 +7,26 @@
 # ufficiale documentata da netbird.io per il client in Docker (verificato
 # sulla doc ufficiale, non assunto): il client crea un'interfaccia WireGuard e
 # usa eBPF/raw socket, per cui NET_ADMIN da solo non basta. network_mode host
-# è accettabile qui perché questa LXC (Netbird-101) è dedicata solo a questo
-# servizio — non condivide la rete con altri container.
+# è accettabile qui perché l'host è dedicato solo a questo servizio: prima la
+# LXC Netbird-113, ora la VM Netbird-141 (var.vms, HOME-95), che ha il suo
+# kernel e /dev/net/tun senza passthrough.
 #
-# SYS_ADMIN/SYS_RESOURCE dentro una LXC unprivileged sono un punto da
-# verificare al primo avvio: se il container non parte per un permission
-# error legato a queste capability, il prossimo passo è abilitare la feature
-# `keyctl` sulla LXC (non ancora provata, vedi variables.tf) prima di
-# considerare una LXC privileged.
+# Su Netbird-141 il client fa anche da routing peer per 192.168.10.0/24 verso
+# casa: la route si configura sulla dashboard del control plane (con
+# masquerade, vedi il firewall in vms.tf). net.ipv4.ip_forward è già a 1
+# perché lo imposta Docker all'avvio.
 services:
   netbird:
-    image: netbirdio/netbird:0.79.0
+    image: netbirdio/netbird:0.85.1
     container_name: netbird
     hostname: netbird-dell-emc
     restart: unless-stopped
     env_file: .env
+    environment:
+      # Control plane self-hosted (stack netbird-server, HOME-94) invece di
+      # NetBird Cloud. Per tornare al Cloud: togliere questa riga e mettere in
+      # NB_SETUP_KEY una chiave del Cloud.
+      NB_MANAGEMENT_URL: "https://netbird.alessandrogorla.it:443"
     cap_add:
       - NET_ADMIN
       - SYS_ADMIN

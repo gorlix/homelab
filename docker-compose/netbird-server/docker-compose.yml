@@ -1,0 +1,62 @@
+# Control plane NetBird self-hosted, in prova (HOME-94). Su Netbird-141
+# insieme al client dello stack netbird/. Struttura dal getting-started.sh
+# ufficiale di NetBird v0.85.1, opzione "proxy esterno": qui il proxy è
+# Traefik-110 su un altro host, raggiunto dal Cloudflare Tunnel Gorla.
+#
+# - netbird-server: management + signal + relay (+ STUN, spento sotto) in un
+#   solo container. Serve HTTP, WebSocket e gRPC sulla stessa porta 80.
+# - dashboard: la UI web, statica.
+#
+# Porte pubblicate su tutte le interfacce, non su 127.0.0.1 come nel template:
+# Traefik è su 192.168.10.110, non sullo stesso host. Le chiude il firewall
+# Proxmox di Netbird-141 (vms.tf): entrano solo da Traefik-110.
+#
+# Niente 3478/udp: a Gorla non si aprono porte (Cisco di terzi), quindi lo
+# STUN locale è sostituito da uno pubblico in config.yaml.
+#
+# Segreti (authSecret, chiave di cifratura del database, chiave dei cookie
+# dell'IdP) solo in .env da Infisical, prod/netbird-server: le variabili NB_*
+# sovrascrivono i campi vuoti di config.yaml. Senza NB_STORE_ENCRYPTION_KEY
+# un backup del database non si ripristina altrove: va anche in 1Password.
+services:
+  dashboard:
+    image: netbirdio/dashboard:v2.101.0
+    container_name: netbird-dashboard
+    restart: unless-stopped
+    networks: [netbird]
+    ports:
+      - "8080:80"
+    env_file:
+      - ./dashboard.env
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "2"
+
+  netbird-server:
+    image: netbirdio/netbird-server:0.85.1
+    container_name: netbird-server
+    restart: unless-stopped
+    networks: [netbird]
+    ports:
+      - "8081:80"
+    env_file: .env
+    volumes:
+      - netbird_data:/var/lib/netbird
+      - ./config.yaml:/etc/netbird/config.yaml:ro
+    command: ["--config", "/etc/netbird/config.yaml"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "2"
+
+volumes:
+  # Database (store.db, idp.db, events.db) e chiave di firma dei peer.
+  # Backup e standby a casa: da fare, vedi HOME-94.
+  netbird_data:
+    name: netbird_data
+
+networks:
+  netbird:

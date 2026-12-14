@@ -68,6 +68,12 @@
       "minimumReleaseAge": "7 days"
     },
     {
+      "description": "NetBird (HOME-94): client, server e dashboard insieme, perché client e control plane self-hosted devono restare allineati. Niente automerge: netbird-server tiene il database dei peer (netbird_data) e una release può migrarlo; prima del merge, backup del volume e lettura delle release notes.",
+      "matchPackageNames": ["netbirdio/netbird", "netbirdio/netbird-server", "netbirdio/dashboard"],
+      "groupName": "netbird",
+      "automerge": false
+    },
+    {
       "description": "paperless-mcp (server MCP di Paperless, HOME-52) è pre-1.0 e 'highly experimental' per sua stessa ammissione: nomi dei tool e parametri cambiano tra una release e l'altra, e un bot li usa in autonomia sui documenti. Niente automerge, approvazione dalla Dependency Dashboard, 7 giorni di età. Il bump va fatto anche nel tag image: del compose, a mano.",
       "matchPackageNames": ["paperless-mcp"],
       "matchDatasources": ["pypi"],

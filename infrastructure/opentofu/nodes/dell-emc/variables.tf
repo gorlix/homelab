@@ -187,7 +187,12 @@ variable "containers" {
       # reggere l'update completo + Docker).
       memory     = 2048
       disk_size  = 8
-      services   = ["netbird"]
+      # Vuota dal 14/12/2026 (HOME-94): lo stack netbird ora punta al control
+      # plane self-hosted, e un giro di Ansible sposterebbe questo peer, ancora
+      # su NetBird Cloud, fuori dal Cloud. Il container già avviato resta com'è
+      # finché la LXC non viene dismessa (HOME-98). Cambiare services non
+      # tocca la LXC: finisce solo nell'inventario Ansible.
+      services   = []
       tun_device = true
     }
 
@@ -283,6 +288,48 @@ variable "containers" {
     #   disk_size = 30
     #   services  = []
     # }
+  }
+}
+
+# VM Rocky Linux 10 (QEMU), gestite in vms.tf. Primo passo della migrazione da
+# LXC a VM (HOME-94): kernel proprio invece di quello di pve, e niente
+# passthrough di device a mano come tun_device sopra. Come var.containers ogni
+# voce entra nell'inventario Ansible in docker_nodes (ruoli common, hawser e
+# i servizi elencati), ma con l'utente "rocky" dell'immagine cloud e sudo.
+# Claude-140 resta fuori (vm.tf): è Debian e ha il suo ruolo.
+variable "vms" {
+  type = map(object({
+    vmid      = number
+    ip        = string # senza /24: serve anche all'ipset di ipfilter
+    cores     = number
+    memory    = number
+    disk_size = number # GB, non meno dei 10 dell'immagine cloud
+    services  = list(string)
+    # Porte TCP della VM aperte nel firewall Proxmox solo per Traefik-110
+    # (192.168.10.110), per i servizi pubblicati dal Cloudflare Tunnel.
+    traefik_ports = optional(list(number), [])
+    # Come containers[*].datastore. Cambiarlo su una VM già creata la ricrea.
+    datastore = optional(string, "local-lvm")
+  }))
+  description = "Mappa delle VM Rocky da creare su Proxmox"
+  default = {
+    # Client NetBird e routing peer della LAN 192.168.10.0/24 verso casa
+    # (HOME-95), più il control plane NetBird self-hosted in prova dietro il
+    # Cloudflare Tunnel (se il signal gRPC non regge si resta su NetBird
+    # Cloud). Sostituisce la LXC Netbird-113, da dismettere quando questa è
+    # collegata (HOME-98). 2/4096/20 per reggere anche il control plane. vmid e IP liberi su pve il
+    # 14/12/2026 (cluster resources via API); l'IP va comunque verificato con
+    # un ping da pve-management prima dell'apply.
+    "Netbird-141" = {
+      vmid      = 141
+      ip        = "192.168.10.141"
+      cores     = 2
+      memory    = 4096
+      disk_size = 20
+      services  = ["netbird", "netbird-server"]
+      # 8080 dashboard, 8081 netbird-server (docker-compose/netbird-server).
+      traefik_ports = [8080, 8081]
+    }
   }
 }
 
