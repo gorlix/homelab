@@ -19,7 +19,7 @@ related:
 
 | | |
 |---|---|
-| **Stato** | Accettato: VM create, client di casa collegato al Cloud; da fare la verifica del peer `Netbird-141`, le route tra le LAN e la dismissione di `Netbird-113` |
+| **Stato** | Accettato: VM create e collegate a NetBird Cloud, route tra le LAN configurate; da fare la prova del traffico tra le LAN e la dismissione di `Netbird-113` |
 | **Data** | 2026-12-14 |
 | **Nodi coinvolti** | `dell-emc` (VM `Netbird-141`), `portatile` (VM 141 `Netbird-casa`) |
 | **Task** | epic HOME-94 (HOME-95…99) |
@@ -43,10 +43,13 @@ Una VM ha il suo kernel: niente passthrough di device a mano, e un problema nel 
 
 Il client si registra su NetBird Cloud con una setup key (Infisical `prod/netbird`). Il self-hosted è stato provato e scartato, vedi sotto.
 
-### 3. Rocky 10 ha chiesto due modifiche al ruolo `common`
+### 3. Rocky 10 ha chiesto tre modifiche al ruolo `common`
 
 - Il repository Docker si scarica con `curl` e non con `get_url`: l'`ansible-core` 2.14 di `pve-management` passa a `HTTPSConnection` un argomento `cert_file` che Python 3.12 non accetta più.
-- Docker usa il backend firewall nftables (`/etc/docker/daemon.json`), con `net.ipv4.ip_forward` messo esplicitamente: il kernel di Rocky 10 non ha `xt_addrtype`, che il backend iptables usa per la sua regola NAT, e Docker non partiva. Il modulo esiste solo nel kernel di debug. Le due modifiche valgono solo dove `rpm -E %rhel` è `10`: le LXC Rocky 9 non cambiano.
+- Docker usa il backend firewall nftables (`/etc/docker/daemon.json`), con `net.ipv4.ip_forward` messo esplicitamente: il kernel di Rocky 10 non ha `xt_addrtype`, che il backend iptables usa per la sua regola NAT, e Docker non partiva. Il modulo esiste solo nel kernel di debug.
+- Una tabella nft `filter` con una chain vuota (policy accept), caricata da una unit systemd prima di Docker. Il client NetBird in Docker, se `iptables` funziona, lo preferisce a nftables, e le sue regole chiedono `xt_conntrack`, che su Rocky 10 manca come `xt_addrtype`: il motore non partiva. NetBird sceglie nftables se trova una chain in una tabella `filter` (`client/firewall/create_linux.go`). Non uso il servizio `nftables` di sistema perché allo stop svuota tutto il ruleset, regole di Docker comprese.
+
+Le tre modifiche valgono solo dove `rpm -E %rhel` è `10`: le LXC Rocky 9 non cambiano.
 
 ## Alternative considerate
 
@@ -69,6 +72,7 @@ Il client si registra su NetBird Cloud con una setup key (Infisical `prod/netbir
 - **Il guest agent non sostituisce `pct enter`.** Su Rocky 10 i comandi lanciati via `guest-exec` girano nel dominio SELinux `virt_qemu_ga_t`, che non può scrivere in `/etc` né parlare con il demone NetBird. Per entrare in `Netbird-141` c'è `scripts/vmssh.sh` su `pve-management` (chiave da 1Password). `Netbird-141` ha il guest agent spento in `vms.tf`.
 - **Ditta → casa non funziona per tutta la LAN.** Il gateway della Ditta è il Cisco gestito da terzi, quindi niente route statica verso `192.168.1.0/24`: raggiungono casa solo la VM e gli altri peer NetBird. Casa → Ditta funziona per tutta la LAN solo con una route statica sul router di casa verso `192.168.1.141`.
 - **Firewall e masquerade.** `Netbird-141` ha ipfilter: il traffico che arriva da casa e va verso la LAN della Ditta passa solo se la route su NetBird ha il masquerade attivo, perché altrimenti esce con un IP di origine che la VM non può usare.
+- **La tabella `filter` vuota è un trucco** che dipende da come NetBird sceglie il firewall oggi: se una versione futura cambia la logica, il client potrebbe tornare a iptables e fermarsi di nuovo. Il sintomo nei log è `Extension conntrack revision 0 not supported`.
 - **Docker su nftables** è meno collaudato del backend iptables. Se un aggiornamento di Docker cambia comportamento, si vede prima sulle VM.
 - **La chiave SSH della VM è nello state di OpenTofu**, come per le LXC ([ADR-006](006-1password-connect.md)), e cambiarla ricrea la VM ([ADR-010](010-persistenza-dati-fuori-dalla-lxc.md)). Oggi `Netbird-141` non ha dati.
 
