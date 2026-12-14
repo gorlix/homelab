@@ -235,6 +235,7 @@ Ogni scelta non banale è documentata nel formato *Contesto → Decisione → Co
 - [ADR-012](docs/adr/012-openmausbot.md) — OpenMausBot su LXC dedicata `Maus-117` chiusa dal firewall Proxmox
 - [ADR-013](docs/adr/013-rakazo.md) — Rakazo su LXC dedicata `Rakazo-118`, disco fuori dal thin pool
 - [ADR-014](docs/adr/014-lxc-ospite.md) — LXC ospite isolata concessa a una persona esterna
+- [ADR-017](docs/adr/017-netbird-su-vm.md) — NetBird su VM Rocky 10 nelle due region (prima migrazione da LXC a VM), control plane su NetBird Cloud dopo una prova self-hosted dietro Cloudflare Tunnel fallita sul gRPC
 
 Decisioni già prese ma non ancora scritte per esteso (in programmazione):
 
