@@ -13,7 +13,6 @@ infisical_migrated_services:
   - linkwarden
   - paca
   - netbird
-  - netbird-server
   - karakeep
   - rakazo
   - google-workspace-mcp

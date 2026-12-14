@@ -191,18 +191,4 @@ resource "proxmox_virtual_environment_firewall_rules" "vms" {
     proto   = "tcp"
     dport   = "22"
   }
-
-  # Servizi pubblicati dal tunnel: entrano solo da Traefik-110, che è l'unico
-  # a ricevere il traffico di cloudflared.
-  dynamic "rule" {
-    for_each = each.value.traefik_ports
-    content {
-      type    = "in"
-      action  = "ACCEPT"
-      comment = "Porta ${rule.value} da Traefik-110"
-      source  = "192.168.10.110"
-      proto   = "tcp"
-      dport   = tostring(rule.value)
-    }
-  }
 }

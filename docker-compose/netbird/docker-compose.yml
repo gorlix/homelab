@@ -12,7 +12,7 @@
 # kernel e /dev/net/tun senza passthrough.
 #
 # Su Netbird-141 il client fa anche da routing peer per 192.168.10.0/24 verso
-# casa: la route si configura sulla dashboard del control plane (con
+# casa: la route si configura sulla dashboard di NetBird Cloud (con
 # masquerade, vedi il firewall in vms.tf). net.ipv4.ip_forward è già a 1
 # perché lo imposta Docker all'avvio.
 services:
@@ -22,11 +22,6 @@ services:
     hostname: netbird-dell-emc
     restart: unless-stopped
     env_file: .env
-    environment:
-      # Control plane self-hosted (stack netbird-server, HOME-94) invece di
-      # NetBird Cloud. Per tornare al Cloud: togliere questa riga e mettere in
-      # NB_SETUP_KEY una chiave del Cloud.
-      NB_MANAGEMENT_URL: "https://netbird.alessandrogorla.it:443"
     cap_add:
       - NET_ADMIN
       - SYS_ADMIN

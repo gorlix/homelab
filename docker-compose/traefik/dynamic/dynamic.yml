@@ -1,36 +1,5 @@
 http:
   routers:
-    # NetBird self-hosted su Netbird-141 (HOME-94), in prova. Tre router sullo
-    # stesso host come nel getting-started.sh ufficiale: gRPC (h2c verso il
-    # server), il resto del server (relay e ws-proxy in WebSocket, API,
-    # OAuth2), e la dashboard come ripiego a priorità bassa. Solo
-    # sull'entrypoint tunnel-tls: il gRPC richiede HTTP/2 da cloudflared.
-    # Niente forward-auth Authentik: i client NetBird non saprebbero farlo, il
-    # login è l'IdP del server stesso.
-    netbird-grpc:
-      rule: "Host(`netbird.alessandrogorla.it`) && (PathPrefix(`/signalexchange.SignalExchange/`) || PathPrefix(`/management.ManagementService/`))"
-      entryPoints:
-        - tunnel-tls
-      priority: 100
-      service: netbird-server-h2c
-      tls: {}
-
-    netbird-backend:
-      rule: "Host(`netbird.alessandrogorla.it`) && (PathPrefix(`/relay`) || PathPrefix(`/ws-proxy/`) || PathPrefix(`/api`) || PathPrefix(`/oauth2`))"
-      entryPoints:
-        - tunnel-tls
-      priority: 100
-      service: netbird-server
-      tls: {}
-
-    netbird-dashboard:
-      rule: "Host(`netbird.alessandrogorla.it`)"
-      entryPoints:
-        - tunnel-tls
-      priority: 1
-      service: netbird-dashboard
-      tls: {}
-
     infisical:
       rule: "Host(`env.alessandrogorla.it`)"
       entryPoints:
@@ -163,29 +132,6 @@ http:
       service: traefik-manager-agent
 
   services:
-    # NetBird su Netbird-141 (192.168.10.141, var.vms): 8081 netbird-server,
-    # 8080 dashboard. Lo stesso server sulla 8081 in due modi: h2c per il
-    # gRPC, HTTP/1.1 per il resto. flushInterval -1: stream gRPC e WebSocket
-    # lunghi, niente buffer.
-    netbird-server-h2c:
-      loadBalancer:
-        servers:
-          - url: "h2c://192.168.10.141:8081"
-        responseForwarding:
-          flushInterval: "-1"
-
-    netbird-server:
-      loadBalancer:
-        servers:
-          - url: "http://192.168.10.141:8081"
-        responseForwarding:
-          flushInterval: "-1"
-
-    netbird-dashboard:
-      loadBalancer:
-        servers:
-          - url: "http://192.168.10.141:8080"
-
     # Infisical e 1Password Connect girano su pve-management (192.168.10.200), un
     # host diverso da quello di Traefik (192.168.10.110): niente docker provider/
     # label per loro, Traefik li raggiunge come backend statici via IP interno.

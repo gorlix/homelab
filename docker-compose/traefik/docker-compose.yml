@@ -22,15 +22,6 @@ services:
       # restano non fidati. Se traefik_proxy venisse ricreata con un'altra subnet,
       # questo valore va aggiornato.
       - --entrypoints.web.forwardedHeaders.trustedIPs=172.19.0.0/16
-      # Entrypoint TLS per le route del tunnel che vogliono HTTP/2 fino a
-      # Traefik: gRPC di NetBird (HOME-94). cloudflared parla HTTP/2 verso
-      # l'origine solo in TLS (http2Origin), mai h2c, e sull'entrypoint web in
-      # chiaro il gRPC arriverebbe in HTTP/1.1 e fallirebbe. Certificato di
-      # default di Traefik (self-signed): nel tunnel l'origine ha noTLSVerify.
-      # Stessi trustedIPs di web, per lo stesso motivo.
-      - --entrypoints.tunnel-tls.address=:8443
-      - --entrypoints.tunnel-tls.http.tls=true
-      - --entrypoints.tunnel-tls.forwardedHeaders.trustedIPs=172.19.0.0/16
       # Entrypoint solo LAN per caricare file nella cartella consume di
       # Paperless (HOME-53). Nessuna route del tunnel punta qui e nessun
       # forwardedHeaders: l'IP che vede l'ipAllowList dei router è quello reale
@@ -66,8 +57,6 @@ services:
       # ma un IP:porta pubblicato resta comunque più robusto di un nome Docker
       # interno se in futuro tornasse a esserci più di un connector attivo.
       - "80:80"
-      # tunnel-tls (vedi sopra): stesso motivo della 80 per pubblicarla.
-      - "8443:8443"
       # lan-upload (vedi sopra). Pubblicata sull'host: i client LAN la
       # raggiungono a 192.168.10.110:8099 con il loro IP originale.
       - "8099:8099"

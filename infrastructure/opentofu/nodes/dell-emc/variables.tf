@@ -187,11 +187,11 @@ variable "containers" {
       # reggere l'update completo + Docker).
       memory     = 2048
       disk_size  = 8
-      # Vuota dal 14/12/2026 (HOME-94): lo stack netbird ora punta al control
-      # plane self-hosted, e un giro di Ansible sposterebbe questo peer, ancora
-      # su NetBird Cloud, fuori dal Cloud. Il container già avviato resta com'è
-      # finché la LXC non viene dismessa (HOME-98). Cambiare services non
-      # tocca la LXC: finisce solo nell'inventario Ansible.
+      # Vuota dal 14/12/2026 (HOME-94): la LXC va dismessa (HOME-98) e un giro
+      # di Ansible la registrerebbe con la setup key nuova, come secondo peer
+      # con lo stesso nome di Netbird-141. Il container già avviato resta com'è
+      # fino alla dismissione. Cambiare services non tocca la LXC: finisce
+      # solo nell'inventario Ansible.
       services   = []
       tun_device = true
     }
@@ -305,19 +305,16 @@ variable "vms" {
     memory    = number
     disk_size = number # GB, non meno dei 10 dell'immagine cloud
     services  = list(string)
-    # Porte TCP della VM aperte nel firewall Proxmox solo per Traefik-110
-    # (192.168.10.110), per i servizi pubblicati dal Cloudflare Tunnel.
-    traefik_ports = optional(list(number), [])
     # Come containers[*].datastore. Cambiarlo su una VM già creata la ricrea.
     datastore = optional(string, "local-lvm")
   }))
   description = "Mappa delle VM Rocky da creare su Proxmox"
   default = {
-    # Client NetBird e routing peer della LAN 192.168.10.0/24 verso casa
-    # (HOME-95), più il control plane NetBird self-hosted in prova dietro il
-    # Cloudflare Tunnel (se il signal gRPC non regge si resta su NetBird
-    # Cloud). Sostituisce la LXC Netbird-113, da dismettere quando questa è
-    # collegata (HOME-98). 2/4096/20 per reggere anche il control plane. vmid e IP liberi su pve il
+    # Client NetBird (NetBird Cloud) e routing peer della LAN 192.168.10.0/24
+    # verso casa (HOME-95). Sostituisce la LXC Netbird-113, da dismettere
+    # quando questa è collegata (HOME-98). Il control plane self-hosted dietro
+    # il Cloudflare Tunnel è stato provato e scartato il 14/12/2026: Cloudflare
+    # perde i trailer gRPC sugli hostname pubblici del Tunnel (HOME-94). vmid e IP liberi su pve il
     # 14/12/2026 (cluster resources via API); l'IP va comunque verificato con
     # un ping da pve-management prima dell'apply.
     "Netbird-141" = {
@@ -326,9 +323,7 @@ variable "vms" {
       cores     = 2
       memory    = 4096
       disk_size = 20
-      services  = ["netbird", "netbird-server"]
-      # 8080 dashboard, 8081 netbird-server (docker-compose/netbird-server).
-      traefik_ports = [8080, 8081]
+      services  = ["netbird"]
     }
   }
 }
