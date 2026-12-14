@@ -47,6 +47,48 @@
       - docker-compose-plugin
     state: present
 
+# Rocky 10 (le VM di var.vms): il kernel non ha più xt_addrtype, che il
+# backend iptables di Docker usa per la regola NAT "-m addrtype" (verificato
+# su Netbird-141 il 14/12/2026: "Extension addrtype revision 0 not
+# supported", Docker non parte; il modulo c'è solo nel kernel di debug).
+# Docker 29 ha un backend nftables che non ne ha bisogno. Le LXC Rocky 9
+# restano su iptables: la condizione le esclude. Major letta con rpm perché
+# questo play gira senza gather_facts.
+- name: Versione major di Rocky/RHEL
+  ansible.builtin.command: rpm -E %rhel
+  register: common_el_major
+  changed_when: false
+
+- name: Docker con backend nftables su Rocky 10
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: '{"firewall-backend": "nftables"}'
+    mode: '0644'
+  register: common_docker_daemon_json
+  when: common_el_major.stdout == '10'
+
+# Con il backend nftables Docker potrebbe non accendere più l'inoltro IP da
+# solo, e sulle VM serve a NetBird come routing peer: esplicito.
+# copy + sysctl -p e non ansible.posix.sysctl: ansible.posix non è tra le
+# collection di requirements.yml.
+- name: Inoltro IPv4 attivo su Rocky 10
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-ip-forward.conf
+    content: "net.ipv4.ip_forward = 1\n"
+    mode: '0644'
+  register: common_ip_forward
+  when: common_el_major.stdout == '10'
+
+- name: Applica l'inoltro IPv4 senza riavvio
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/90-ip-forward.conf
+  when: common_ip_forward is changed
+
+- name: Riavvia Docker se è cambiato daemon.json
+  ansible.builtin.systemd:
+    name: docker
+    state: restarted
+  when: common_docker_daemon_json is changed
+
 - name: Assicura che il servizio Docker sia avviato ed abilitato
   systemd:
     name: docker
