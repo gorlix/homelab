@@ -13,14 +13,16 @@
 # relay. Va bene così.
 #
 # shell e non get_url: stesso motivo di tailscale.yml (ansible-core 2.14).
+# Chiave salvata così com'è (ASCII armor) con estensione .asc, che apt legge
+# direttamente: l'immagine Debian cloud non ha gpg per convertirla.
 - name: Chiave del repository NetBird
   ansible.builtin.shell:
-    cmd: curl -fsSL https://pkgs.netbird.io/debian/public.key | gpg --dearmor -o /usr/share/keyrings/netbird-archive-keyring.gpg
-    creates: /usr/share/keyrings/netbird-archive-keyring.gpg
+    cmd: curl -fsSL https://pkgs.netbird.io/debian/public.key -o /usr/share/keyrings/netbird-archive-keyring.asc
+    creates: /usr/share/keyrings/netbird-archive-keyring.asc
 
 - name: Repository NetBird
   ansible.builtin.copy:
-    content: "deb [signed-by=/usr/share/keyrings/netbird-archive-keyring.gpg] https://pkgs.netbird.io/debian stable main\n"
+    content: "deb [signed-by=/usr/share/keyrings/netbird-archive-keyring.asc] https://pkgs.netbird.io/debian stable main\n"
     dest: /etc/apt/sources.list.d/netbird.list
     mode: "0644"
 
