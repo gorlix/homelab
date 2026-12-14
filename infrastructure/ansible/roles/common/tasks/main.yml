@@ -83,6 +83,50 @@
   ansible.builtin.command: sysctl -p /etc/sysctl.d/90-ip-forward.conf
   when: common_ip_forward is changed
 
+# Client NetBird in Docker su Rocky 10: se iptables funziona lo preferisce a
+# nftables, ma le sue regole chiedono xt_conntrack, che manca come
+# xt_addrtype, e il client non parte ("Extension conntrack revision 0 not
+# supported", Netbird-141, 14/12/2026). NetBird sceglie nftables se trova una
+# chain in una tabella nft di nome "filter" (client/firewall/create_linux.go):
+# questa ne crea una vuota con policy accept, che non filtra nulla. Unit
+# dedicata e non il servizio nftables, che allo stop svuota tutto il ruleset,
+# regole di Docker comprese. "table ... { }" in nft -f aggiunge senza svuotare.
+- name: Tabella nft "filter" vuota su Rocky 10 (NetBird su nftables)
+  ansible.builtin.copy:
+    dest: /etc/nftables/netbird-filter-hint.nft
+    content: |
+      table ip filter {
+        chain INPUT { type filter hook input priority 0; policy accept; }
+      }
+    mode: '0644'
+  when: common_el_major.stdout == '10'
+
+- name: Unit che carica la tabella "filter" prima di Docker
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/netbird-filter-hint.service
+    content: |
+      [Unit]
+      Description=Tabella nft filter vuota, perché NetBird usi nftables (HOME-94)
+      Before=docker.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/sbin/nft -f /etc/nftables/netbird-filter-hint.nft
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  when: common_el_major.stdout == '10'
+
+- name: Abilita e avvia la unit della tabella "filter"
+  ansible.builtin.systemd:
+    name: netbird-filter-hint
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: common_el_major.stdout == '10'
+
 - name: Riavvia Docker se è cambiato daemon.json
   ansible.builtin.systemd:
     name: docker
