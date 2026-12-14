@@ -1,0 +1,55 @@
+---
+# NetBird (HOME-104, migrazione da Tailscale HOME-101): stesso ruolo di
+# tailscale.yml, che resta finché la migrazione non è verificata (HOME-107).
+# Il peer entra con una setup key monouso che lo mette nei gruppi "claude" e
+# "gorla": su NetBird Cloud le policy danno a "claude" solo
+# 192.168.1.197:8006 (API Proxmox di casa, MCP proxmox-casa) e accettano da
+# "Ale" solo SSH e CloudCLI, come le ACL di tag:claude su Tailscale. Le route
+# delle due LAN non sono distribuite a "claude".
+#
+# Il traffico NetBird esce cifrato verso Internet e i relay; il firewall
+# Proxmox della VM blocca comunque le reti private in uscita, quindi un
+# collegamento diretto con Gorla-Netbird-141 sulla LAN non c'è: passa dal
+# relay. Va bene così.
+#
+# shell e non get_url: stesso motivo di tailscale.yml (ansible-core 2.14).
+- name: Chiave del repository NetBird
+  ansible.builtin.shell:
+    cmd: curl -fsSL https://pkgs.netbird.io/debian/public.key | gpg --dearmor -o /usr/share/keyrings/netbird-archive-keyring.gpg
+    creates: /usr/share/keyrings/netbird-archive-keyring.gpg
+
+- name: Repository NetBird
+  ansible.builtin.copy:
+    content: "deb [signed-by=/usr/share/keyrings/netbird-archive-keyring.gpg] https://pkgs.netbird.io/debian stable main\n"
+    dest: /etc/apt/sources.list.d/netbird.list
+    mode: "0644"
+
+- name: Installa NetBird
+  ansible.builtin.apt:
+    name: netbird
+    update_cache: true
+
+- name: Servizio NetBird
+  ansible.builtin.systemd:
+    name: netbird
+    enabled: true
+    state: started
+
+- name: Stato di NetBird
+  ansible.builtin.command: netbird status
+  register: netbird_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Solo al primo giro, come per Tailscale: la setup key è monouso. Il nome del
+# peer segue lo schema <Region>-<Nome> usato su NetBird.
+- name: Entra nella rete NetBird
+  ansible.builtin.command:
+    cmd: >-
+      netbird up --setup-key {{ hostvars['localhost'].claude_secrets.NETBIRD_SETUP_KEY }}
+      --hostname Gorla-Claude-140
+  no_log: true
+  when: >-
+    'Management: Connected' not in netbird_status.stdout
+    and hostvars['localhost'].claude_secrets.NETBIRD_SETUP_KEY is defined

@@ -24,6 +24,8 @@
 # Segreti di Claude-140 da Infisical, cartella prod/Claude-140:
 #   GOTIFY_TOKEN       token dell'app Gotify "Claude-140" (notifiche)
 #   TAILSCALE_AUTHKEY  auth key con tag:claude, serve solo al primo join
+#   NETBIRD_SETUP_KEY  setup key monouso (gruppi claude e gorla), solo al
+#                      primo join di NetBird (HOME-104)
 #   GITHUB_TOKEN       token fine-grained di gorlix (gh e git push, HOME-81)
 #   GITHUB_TOKEN_*     token per repo di altri owner (un'organizzazione), usati
 #                      dai progetti con `token:` nella mappa
@@ -39,7 +41,7 @@
   connection: local
   gather_facts: false
   vars:
-    claude_secret_names: [GOTIFY_TOKEN, TAILSCALE_AUTHKEY, GITHUB_TOKEN, GITHUB_TOKEN_ROTARACT, CLOUDFLARE_TUNNEL_TOKEN, OP_SERVICE_ACCOUNT_TOKEN, INFISICAL_UNIVERSAL_AUTH_CLIENT_ID, INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET]
+    claude_secret_names: [GOTIFY_TOKEN, TAILSCALE_AUTHKEY, NETBIRD_SETUP_KEY, GITHUB_TOKEN, GITHUB_TOKEN_ROTARACT, CLOUDFLARE_TUNNEL_TOKEN, OP_SERVICE_ACCOUNT_TOKEN, INFISICAL_UNIVERSAL_AUTH_CLIENT_ID, INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET]
   tasks:
     - name: Credenziali dell'identità ansible-automation da 1Password
       onepassword.connect.item_info:

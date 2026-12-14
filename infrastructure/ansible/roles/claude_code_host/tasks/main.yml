@@ -211,6 +211,9 @@
 - name: Tailscale
   ansible.builtin.import_tasks: tailscale.yml
 
+- name: NetBird
+  ansible.builtin.import_tasks: netbird.yml
+
 - name: CloudCLI UI
   ansible.builtin.import_tasks: cloudcli.yml
 
