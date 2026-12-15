@@ -286,6 +286,19 @@ resource "proxmox_virtual_environment_firewall_rules" "claude" {
     dport   = "8006"
   }
 
+  # Dal 15/12/2026 Claude-140 gestisce l'homelab (decisione di Ale, ADR-019,
+  # supera l'isolamento di ADR-015): raggiunge tutta la VLAN della Ditta.
+  # Prima della DROP qui sotto, che resta per il resto delle reti private
+  # (rete aziendale dietro il Cisco, CGNAT, link-local). Casa passa da NetBird
+  # (network "Casa LAN per Claude"); la VLAN della Ditta no, perché NetBird non
+  # installa route sovrapposte alla rete locale della VM.
+  rule {
+    type    = "out"
+    action  = "ACCEPT"
+    comment = "Claude-140 gestore dell'homelab: VLAN della Ditta (ADR-019)"
+    dest    = "192.168.10.0/24"
+  }
+
   # Come Maus-117: nessuna rete privata (LAN, rete aziendale dietro il Cisco,
   # CGNAT di Tailscale/Netbird, link-local), Internet libero. Il filtro per
   # dominio lo fa il sandbox di Claude Code, non il bridge (ADR-015 §6).
