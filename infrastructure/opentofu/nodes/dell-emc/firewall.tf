@@ -144,6 +144,38 @@ resource "proxmox_virtual_environment_firewall_rules" "isolated" {
     }
   }
 
+  # Eccezione solo per Maus-117 dal 15/12/2026 (HOME-101): Maria, il bot di
+  # OpenMausBot che gestisce l'homelab, fa SSH e usa l'API di Proxmox sulla
+  # VLAN della Ditta, e legge Grafana su Docker-100. Vale per tutta la LXC,
+  # quindi per tutti i bot che ci girano: gli strumenti di amministrazione
+  # (MCP authentik, cloudflare, paca-homelab, home-assistant) sono invece
+  # assegnati solo a Maria in OpenMausBot. Casa passa da NetBird (gruppo
+  # maus, policy "maus -> Casa LAN (SSH, API)"), perché NetBird non installa
+  # route sovrapposte alla LAN locale della LXC.
+  dynamic "rule" {
+    for_each = each.key == "Maus-117" ? [1] : []
+    content {
+      type    = "out"
+      action  = "ACCEPT"
+      comment = "Maria (OpenMausBot): SSH e API Proxmox sulla VLAN della Ditta"
+      dest    = "192.168.10.0/24"
+      proto   = "tcp"
+      dport   = "22,8006"
+    }
+  }
+
+  dynamic "rule" {
+    for_each = each.key == "Maus-117" ? [1] : []
+    content {
+      type    = "out"
+      action  = "ACCEPT"
+      comment = "Maria (OpenMausBot): Grafana su Docker-100"
+      dest    = "192.168.10.100"
+      proto   = "tcp"
+      dport   = "3010"
+    }
+  }
+
   # Tutto il resto verso reti private è bloccato: LAN di casa e della ditta
   # (192.168.0.0/16 copre anche 192.168.10.0/24), altri RFC1918, CGNAT di
   # Tailscale/Netbird, link-local. Quello che non è qui esce verso Internet
