@@ -8,14 +8,6 @@
 # che da un ssh-agent già popolato da Tofu — per questo serve comunque il vault.
 set -euo pipefail
 
-# L'id del vault non è di per sé un segreto (senza OP_CONNECT_TOKEN non apre
-# nulla), ma è comunque l'identificativo reale del vault di produzione: repo
-# pubblico, quindi niente default hardcoded qui — va passato esplicitamente.
-if [ -z "${ONEPASSWORD_VAULT_ID:-}" ]; then
-  echo "ONEPASSWORD_VAULT_ID non impostato. Esporta l'id del vault 1Password da usare (vedi ADR-006)." >&2
-  exit 1
-fi
-
 # Fonte canonica del token: il file .env accanto a credentials.json (0600, mai in
 # git). Se già esportato in ambiente (es. da un run precedente nella stessa shell)
 # non lo sovrascrive.
@@ -31,6 +23,25 @@ export OP_CONNECT_HOST
 
 if [ -z "${OP_CONNECT_TOKEN:-}" ]; then
   echo "OP_CONNECT_TOKEN non impostato (né in ambiente né in $OP_CONNECT_ENV_FILE). Vedi ADR-006 per come ottenerlo." >&2
+  exit 1
+fi
+
+# L'id del vault non è di per sé un segreto (senza OP_CONNECT_TOKEN non apre
+# nulla), ma è comunque l'identificativo reale del vault di produzione: repo
+# pubblico, quindi niente id hardcoded qui. Se non è esportato lo si ricava
+# da Connect cercando il vault per nome (ONEPASSWORD_VAULT_NAME, default
+# PVE-Automation): prima andava esportato a mano in ogni shell nuova.
+# Solo con un terminale ([ -t 0 ]): sotto il timer di auto-deploy (ADR-008)
+# non c'è, e il run continua a fermarsi qui come prima. Il deploy automatico
+# sui nodi remoti non è mai stato provato: attivarlo è una scelta a parte.
+if [ -z "${ONEPASSWORD_VAULT_ID:-}" ] && [ -t 0 ]; then
+  ONEPASSWORD_VAULT_ID=$(curl -fsS -H "Authorization: Bearer $OP_CONNECT_TOKEN" "$OP_CONNECT_HOST/v1/vaults" \
+    | python3 -c 'import sys,json; n=sys.argv[1]; print(next((v["id"] for v in json.load(sys.stdin) if v["name"]==n), ""))' \
+      "${ONEPASSWORD_VAULT_NAME:-PVE-Automation}") || ONEPASSWORD_VAULT_ID=""
+  export ONEPASSWORD_VAULT_ID
+fi
+if [ -z "${ONEPASSWORD_VAULT_ID:-}" ]; then
+  echo "ONEPASSWORD_VAULT_ID non impostato e vault \"${ONEPASSWORD_VAULT_NAME:-PVE-Automation}\" non trovato su Connect (vedi ADR-006)." >&2
   exit 1
 fi
 
