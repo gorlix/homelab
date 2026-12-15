@@ -115,6 +115,18 @@ Con root, l'ospite può rimettere qualunque chiave o utente che gli tolgo da den
 > - **Risorse condivise.** 2 vCPU e 4 GB tolti a `pve`. Un uso intenso di CPU o disco da parte dell'ospite rallenta le altre macchine: i limiti stanno solo nella dimensione della LXC.
 > - **Il provisioning gira una sola volta.** Utente, sudo e `/dev/net/tun` li configurano i `local-exec` alla creazione: cambiarli in `guest.auto.tfvars` dopo non cambia nulla nella LXC.
 
+## Aggiornamento 15/12/2026: NetBird (HOME-101)
+
+Con la migrazione da Tailscale a NetBird (ADR-017) la LXC dell'ospite entra nella **mia** rete NetBird, accanto al suo Tailscale (che resta suo e che può togliere quando vuole):
+
+- peer `Gorla-Gabriele-121`, gruppo `gabriele-macchine`; i suoi dispositivi andranno in `gabriele-dispositivi`;
+- una sola policy, `gabriele: dispositivi -> macchine`; nessuna policy ha come sorgente i suoi gruppi, quindi le sue macchine non aprono connessioni verso nessun nodo, LAN o exit node (stesso risultato di `tag:guest`);
+- setup key riusabile `gabriele-macchine` per eventuali macchine future, revocabile dalla dashboard.
+
+Cosa cambia rispetto a prima: con Tailscale la LXC stava sul **suo** tailnet; ora è nella mia rete overlay e l'isolamento dipende dalle policy NetBird, non da reti separate. Una policy sbagliata (per esempio una `Default` All ↔ All riattivata) gli aprirebbe la rete. I miei dispositivi (`Ale`) possono raggiungere i suoi peer tramite `Ale -> tutto`; lui verso i miei no.
+
+Revoca, in aggiunta a quanto sopra: cancellare il peer e revocare la setup key `gabriele-macchine` dalla dashboard NetBird.
+
 ## Riferimenti
 
 - Configurazione: [`guest.tf`](../../infrastructure/opentofu/nodes/dell-emc/guest.tf), [`variables.tf`](../../infrastructure/opentofu/nodes/dell-emc/variables.tf), [`guest.auto.tfvars.example`](../../infrastructure/opentofu/nodes/dell-emc/guest.auto.tfvars.example)
