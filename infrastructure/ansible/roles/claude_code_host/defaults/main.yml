@@ -18,7 +18,7 @@ claude_tailscale_accept_routes: true
 # uv per i server MCP Python (proxmox-mcp-server via uvx), installato come
 # claude dall'installer ufficiale a versione fissata.
 # renovate: datasource=pypi depName=uv
-uv_version: "0.13.17"
+uv_version: "0.14.0"
 
 claude_user: claude
 claude_home: /home/claude
