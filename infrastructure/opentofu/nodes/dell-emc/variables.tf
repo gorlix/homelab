@@ -266,6 +266,18 @@ variable "vms" {
     services  = list(string)
     # Come containers[*].datastore. Cambiarlo su una VM già creata la ricrea.
     datastore = optional(string, "local-lvm")
+    # Chiavi pubbliche in più per l'utente rocky, oltre a quella di Ansible.
+    # Cambiarle su una VM già creata la ricrea (ADR-010): dopo la creazione si
+    # modifica ~/.ssh/authorized_keys sulla VM.
+    ssh_keys = optional(list(string), [])
+    # Ingressi TCP ammessi dal firewall, oltre all'SSH da pve-management.
+    ingress = optional(list(object({
+      source  = string
+      port    = string
+      comment = string
+    })), [])
+    # false blocca l'uscita verso le reti private: la VM vede solo Internet.
+    private_egress = optional(bool, true)
   }))
   description = "Mappa delle VM Rocky da creare su Proxmox"
   default = {
@@ -283,6 +295,26 @@ variable "vms" {
       memory    = 4096
       disk_size = 20
       services  = ["netbird"]
+    }
+
+    # Beta pubblica di Calendario (HOME-112, ADR-020). services vuoto: il codice
+    # lo pubblica il progetto via SSH con pubblica.sh, non Ansible. Disco su
+    # Storage perché local-lvm era al 97% il 24/12/2026; 30 GB per la build Rust.
+    # vmid 142 libero via API lo stesso giorno, nessuna risposta al ping sull'IP.
+    "Calendar-142" = {
+      vmid      = 142
+      ip        = "192.168.10.142"
+      cores     = 2
+      memory    = 4096
+      disk_size = 30
+      services  = []
+      datastore = "Storage"
+      ssh_keys  = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDvSVY81qPD/Xb4D1VlukKWyKZKn7fwC9a1YiGehQdMW claude-140-calendar-142"]
+      ingress = [
+        { source = "192.168.10.110", port = "8080", comment = "Traefik-110 verso Calendario" },
+        { source = "192.168.10.140", port = "22", comment = "SSH da Claude-140 (pubblica.sh)" },
+      ]
+      private_egress = false
     }
   }
 }

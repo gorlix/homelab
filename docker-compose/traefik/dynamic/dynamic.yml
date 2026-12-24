@@ -123,6 +123,14 @@ http:
         - web
       service: authentik
 
+    # Beta di Calendario su Calendar-142 (ADR-020). Niente forward-auth
+    # Authentik: l'app ha il suo accesso, e bloccherebbe app e widget.
+    calendar-beta:
+      rule: "Host(`betacalendar.alessandrogorla.it`)"
+      entryPoints:
+        - web
+      service: calendar-beta
+
     # Agent del Traefik Manager di casa (vedi docker-compose.yml): il TM lo
     # chiama in HTTPS, il TLS lo termina Cloudflare.
     traefik-manager-agent:
@@ -252,6 +260,14 @@ http:
       loadBalancer:
         servers:
           - url: "http://192.168.10.111:9000"
+
+    # flushInterval -1: /api/live è uno stream e non va bufferizzato.
+    calendar-beta:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.10.142:8080"
+        responseForwarding:
+          flushInterval: "-1"
 
     # Stesso host e stessa rete Docker (traefik_proxy) di Traefik: nome del
     # container invece dell'IP, la porta 8090 non è pubblicata.

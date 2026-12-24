@@ -111,7 +111,7 @@ resource "proxmox_virtual_environment_vm" "rocky" {
     # dati, ma una VM futura con dati va trattata come le LXC.
     user_account {
       username = "rocky"
-      keys     = [trimspace(tls_private_key.vm_ssh_keys[each.key].public_key_openssh)]
+      keys     = concat([trimspace(tls_private_key.vm_ssh_keys[each.key].public_key_openssh)], each.value.ssh_keys)
     }
   }
 
@@ -134,7 +134,7 @@ resource "proxmox_virtual_environment_vm" "rocky" {
 }
 
 # Firewall: come Claude-140, ma l'uscita resta libera anche verso le reti
-# private. Netbird-141 fa da routing peer per 192.168.10.0/24, quindi deve
+# private, salvo private_egress = false. Netbird-141 fa da routing peer per 192.168.10.0/24, quindi deve
 # poter parlare con la LAN. Il traffico che arriva da casa esce con l'IP della
 # VM solo se la route su NetBird Cloud ha masquerade attivo: senza, ipfilter
 # qui sotto scarterebbe i pacchetti con l'IP di origine di casa.
@@ -180,7 +180,7 @@ resource "proxmox_virtual_environment_firewall_rules" "vms" {
   node_name = "pve"
   vm_id     = proxmox_virtual_environment_vm.rocky[each.key].vm_id
 
-  # Unico ingresso: SSH da pve-management per Ansible. NetBird non ascolta
+  # Unico ingresso comune: SSH da pve-management per Ansible. NetBird non ascolta
   # porte pubbliche: il collegamento diretto nasce in uscita (hole punching)
   # e le risposte passano come ESTABLISHED; il fallback è il relay in TCP.
   rule {
@@ -190,5 +190,30 @@ resource "proxmox_virtual_environment_firewall_rules" "vms" {
     source  = "192.168.10.200"
     proto   = "tcp"
     dport   = "22"
+  }
+
+  dynamic "rule" {
+    for_each = each.value.ingress
+    content {
+      type    = "in"
+      action  = "ACCEPT"
+      comment = rule.value.comment
+      source  = rule.value.source
+      proto   = "tcp"
+      dport   = rule.value.port
+    }
+  }
+
+  # Stesse reti di firewall.tf. Blocca anche il DNS del gateway, terzo in
+  # elenco: i primi due sono pubblici.
+  dynamic "rule" {
+    for_each = each.value.private_egress ? [] : [1]
+    content {
+      type    = "out"
+      action  = "DROP"
+      comment = "Nessun accesso a reti private da ${each.key}"
+      dest    = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,169.254.0.0/16"
+      log     = "info"
+    }
   }
 }
