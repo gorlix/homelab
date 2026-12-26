@@ -13,8 +13,10 @@ locals {
     name   = "Claude-140"
     vmid   = 140 # libero, verificato via API il 01/12/2026 (HOME-77)
     ip     = "192.168.10.140"
-    cores  = 6
-    memory = 16384
+    # 10/20480 dal 26/12/2026 (prima 6/16384): carico medio a 22 con più chat in
+    # parallelo. Non oltre: pve ha 47 GB in tutto e lo swap pieno.
+    cores  = 10
+    memory = 20480
     disk   = 100
   }
 

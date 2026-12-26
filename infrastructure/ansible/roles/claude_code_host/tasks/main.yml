@@ -45,6 +45,13 @@
     update_cache: true
     cache_valid_time: 3600
 
+# Debian 13 monta /tmp in RAM, fino a metà: il 26/12/2026 le sessioni ci
+# tenevano 4,4 GB. Mascherata, /tmp è una cartella del disco dal prossimo riavvio.
+- name: /tmp su disco e non in RAM
+  ansible.builtin.systemd:
+    name: tmp.mount
+    masked: true
+
 - name: Utente claude, senza sudo
   ansible.builtin.user:
     name: "{{ claude_user }}"
