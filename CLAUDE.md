@@ -115,6 +115,7 @@ homelab/
 - **ADR-012** — OpenMausBot su LXC dedicata `Maus-117` chiusa dal firewall Proxmox
 - **ADR-013** — Rakazo su LXC dedicata `Rakazo-118`, disco fuori dal thin pool, firewall condiviso con `Maus-117`
 - **ADR-014** — LXC ospite isolata (vmid 121) concessa a una persona esterna: firewall Proxmox, kernel condiviso come rischio accettato, dati dell'ospite fuori dal repo
+- **ADR-015** — Server Claude Code self-hosted su VM dedicata `Claude-140` (proposto): Remote Control + Tailscale SSH + CloudCLI UI solo nel tailnet, firewall Proxmox, autonomia per progetto
 
 ## ADR ancora da scrivere (menzionati nel README come placeholder)
 
