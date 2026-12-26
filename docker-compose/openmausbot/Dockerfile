@@ -11,7 +11,7 @@
 #
 # Il tag di FROM lo aggiorna Renovate (manager dockerfile, regola senza
 # automerge in renovate.json: pre-1.0, rilasci quotidiani).
-FROM ghcr.io/milind-soni/openmausbot:v0.1.204
+FROM ghcr.io/milind-soni/openmausbot:v0.1.211
 
 USER root
 
