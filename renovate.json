@@ -4,7 +4,7 @@
   "timezone": "Europe/Rome",
   "schedule": ["before 6am on monday"],
   "minimumReleaseAge": "3 days",
-  "ignoreDeps": ["openmausbot-local"],
+  "ignoreDeps": ["openmausbot-local", "github-runner-local", "ghcr.io/actions/actions-runner"],
   "packageRules": [
     {
       "description": "Automerge di default per minor/patch (i major restano esclusi dalle regole più sotto). Nessuna CI in questo repo (vedi roadmap in CLAUDE.md) quindi ignoreTests: true — senza, Renovate aspetterebbe indefinitamente dei check che non esistono. minimumReleaseAge sopra dà comunque un margine di 3 giorni prima che un aggiornamento venga anche solo proposto, unica rete di sicurezza in assenza di test automatici.",

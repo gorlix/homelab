@@ -169,7 +169,7 @@ variable "containers" {
       cores     = 8
       memory    = 8192
       disk_size = 30
-      services  = ["gitlab-runner"]
+      services  = ["gitlab-runner", "github-runner"]
     }
 
     # LXC dedicata a OpenMausBot (ADR-012): i bot hanno una shell reale con i
