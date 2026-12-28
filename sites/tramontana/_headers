@@ -1,0 +1,18 @@
+# Intestazioni di tramontana.alessandrogorla.it (Cloudflare Pages, ADR-021).
+# La CSP e la Referrer-Policy vengono dal progetto del sito: se le cambia, si
+# cambiano qui. no-transform vieta a Cloudflare di modificare la pagina
+# (offuscamento del mailto, script iniettati) senza toccare gli altri siti.
+# Cache breve ovunque: i file non hanno un nome versionato.
+/*
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  ! Access-Control-Allow-Origin
+
+# Indirizzi *.pages.dev, anteprime comprese: fuori dai motori di ricerca.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
