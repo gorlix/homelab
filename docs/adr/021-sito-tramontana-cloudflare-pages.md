@@ -5,7 +5,7 @@ tags:
   - adr
   - networking
   - service/tramontana
-status: proposto
+status: accettato
 date: 2026-12-28
 related:
   - "[[002-cloudflare-tunnel]]"
@@ -15,7 +15,7 @@ related:
 
 | | |
 |---|---|
-| **Stato** | Proposto: progetto Pages creato, niente pubblicato |
+| **Stato** | Accettato: online dal 28/12/2026; aggiornamento e ritorno indietro provati |
 | **Data** | 2026-12-28 |
 | **Nodi coinvolti** | nessuno |
 
@@ -57,7 +57,9 @@ scripts/sito-tramontana.sh rollback
 - **`*.pages.dev` è pubblico** come il dominio: ha `noindex`, non è nascosto.
 - **Impostazioni di zona**: l'offuscamento delle email resta acceso per gli altri siti; qui lo blocca `Cache-Control: no-transform`. Anche Network Error Logging è di zona: Cloudflare aggiunge le intestazioni `nel` e `report-to`, con cui il browser gli segnala le richieste fallite.
 - **Registri**: noi non ne conserviamo. Cloudflare tratta gli IP dei visitatori per servire le pagine e mostra statistiche aggregate di traffico; la durata la decide Cloudflare, non questo repository.
-- **Cache breve su tutto**: i file non hanno un nome versionato.
+- **Cache breve su tutto**: i file non hanno un nome versionato. La zona ha Browser Cache TTL a 4 ore e lo applica ai file statici anche con `no-cache`: per questo CSS, JS, immagini e carattere rispondono `private, no-cache` (il browser ricontrolla con l'ETag, il bordo Cloudflare non conserva copie).
+- **L'HTML non è compresso**: `no-transform` spegne anche la compressione. Per riaverla, il sito deve racchiudere i `mailto:` tra `<!--email_off-->` e `<!--/email_off-->`; poi si toglie `no-transform` e si ricontrolla sulla risposta vera.
+- **`nel` e `report-to` restano**: per toglierli per questo solo nome serve una regola di trasformazione, che il token API usato non può creare.
 
 ## Riferimenti
 
