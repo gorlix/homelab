@@ -11,6 +11,25 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
   ! Access-Control-Allow-Origin
 
+# File statici: senza max-age, perche' la zona alzerebbe max-age=0 a 4 ore
+# (Browser Cache TTL), e senza no-transform, che spegne la compressione. Qui non
+# c'e' HTML che Cloudflare possa riscrivere.
+/*.css
+  ! Cache-Control
+  Cache-Control: private, no-cache
+/*.js
+  ! Cache-Control
+  Cache-Control: private, no-cache
+/*.png
+  ! Cache-Control
+  Cache-Control: private, no-cache
+/*.webp
+  ! Cache-Control
+  Cache-Control: private, no-cache
+/*.woff2
+  ! Cache-Control
+  Cache-Control: private, no-cache
+
 # Indirizzi *.pages.dev, anteprime comprese: fuori dai motori di ricerca.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
