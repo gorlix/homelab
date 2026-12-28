@@ -2,7 +2,7 @@
 # accanto al runner GitLab. Un runner = un job alla volta.
 #
 # Nessun .env. La registrazione si fa una volta, con un token della UI di GitHub
-# (Settings > Actions > Runners, vale un'ora), e resta nel volume `home`:
+# (Settings > Actions > Runners, vale un'ora), e resta in /home/runner:
 #   docker compose exec runner ./config.sh --unattended --replace \
 #     --url https://github.com/gorlix/Calendar --name gitlabrunner-114 --token <token>
 # Se la LXC viene ricreata si registra di nuovo.
@@ -15,7 +15,7 @@ services:
     build: .
     # `up -d` non ricostruisce un'immagine che esiste già: cambiare il Dockerfile
     # richiede di alzare anche questo tag.
-    image: github-runner-local:1
+    image: github-runner-local:2
     container_name: github-runner
     restart: unless-stopped
     init: true
@@ -30,8 +30,9 @@ services:
     command: ["bash", "-c", "until [ -f .runner ]; do sleep 5; done; exec ./run.sh"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      # Registrazione, aggiornamenti automatici del runner e cartella di lavoro.
-      - home:/home/runner
-
-volumes:
-  home:
+      # Registrazione, aggiornamenti automatici del runner, cartella di lavoro e SDK
+      # Android. È un disco a parte della LXC (mp0, 100 GB su `NextcloudAle`,
+      # aggiunto con `pct set`: vedi ADR-010), con lo stesso percorso dentro e fuori:
+      # i workflow lanciano `docker run -v "$PWD:$PWD"`, e il percorso lo legge il
+      # Docker della LXC, non questo container.
+      - /home/runner:/home/runner
