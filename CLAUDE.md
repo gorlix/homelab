@@ -118,6 +118,7 @@ homelab/
 - **ADR-013** — Rakazo su LXC dedicata `Rakazo-118`, disco fuori dal thin pool, firewall condiviso con `Maus-117`
 - **ADR-014** — LXC ospite isolata (vmid 121) concessa a una persona esterna: firewall Proxmox, kernel condiviso come rischio accettato, dati dell'ospite fuori dal repo
 - **ADR-020** — `Calendar-142`, VM dedicata alla beta di Calendario, pubblicata dal progetto via SSH
+- **ADR-021** — sito di Tramontana (`tramontana.alessandrogorla.it`) su Cloudflare Pages, pubblicato con `scripts/sito-tramontana.sh`
 
 ## ADR ancora da scrivere (menzionati nel README come placeholder)
 
