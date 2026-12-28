@@ -13,7 +13,7 @@ locals {
     name   = "Claude-140"
     vmid   = 140 # libero, verificato via API il 01/12/2026 (HOME-77)
     ip     = "192.168.10.140"
-    cores  = 6
+    cores  = 8 # pve ha 8 core fisici (16 thread), condivisi con gli altri servizi (HOME-115)
     memory = 16384
     disk   = 100
   }
