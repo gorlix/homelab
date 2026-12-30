@@ -131,19 +131,7 @@ http:
         - web
       service: calendar-beta
 
-    # Fase B del cambio di nome (CAL-261), SPENTA: si accende togliendo i
-    # commenti, qui e nel middleware, insieme alla Release dell'app e dopo il
-    # nuovo ritorno in Google. Sul vecchio nome si rinvia solo l'inizio
-    # dell'accesso: il resto (API, /sw.js, /auth/exchange...) va servito,
-    # perche' un rinvio trasforma un POST in un GET e rompe le app installate.
-    #calendar-vecchio-accesso:
-    #  rule: "Host(`betacalendar.alessandrogorla.it`) && Method(`GET`) && (PathRegexp(`^/auth/[^/]+/login$`) || Path(`/auth/passkey`))"
-    #  priority: 1000
-    #  entryPoints:
-    #    - web
-    #  middlewares:
-    #    - calendar-nuovo-nome
-    #  service: calendar-beta
+    # Rinvii del cambio di nome (CAL-261): vedi calendar-fase-b.yml.
 
     # Agent del Traefik Manager di casa (vedi docker-compose.yml): il TM lo
     # chiama in HTTPS, il TLS lo termina Cloudflare.
@@ -152,15 +140,6 @@ http:
       entryPoints:
         - web
       service: traefik-manager-agent
-
-  # Fase B (vedi il router calendar-vecchio-accesso). 302: percorso e query
-  # restano. In fase C diventa permanent: true.
-  #middlewares:
-  #  calendar-nuovo-nome:
-  #    redirectRegex:
-  #      regex: "^https?://betacalendar[.]alessandrogorla[.]it/(.*)"
-  #      replacement: "https://calendar.tramontana.day/${1}"
-  #      permanent: false
 
   services:
     # Infisical e 1Password Connect girano su pve-management (192.168.10.200), un

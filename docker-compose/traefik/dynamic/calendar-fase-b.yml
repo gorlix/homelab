@@ -1,0 +1,21 @@
+# Fase B del cambio di nome (CAL-261): sul vecchio nome si rinvia al nuovo solo
+# l'inizio dell'accesso. Tutto il resto (API, /sw.js, /auth/exchange...) resta
+# servito: un rinvio trasforma un POST in un GET e rompe le app installate.
+# Per spegnere: togliere questo file.
+http:
+  routers:
+    calendar-vecchio-accesso:
+      rule: "Host(`betacalendar.alessandrogorla.it`) && Method(`GET`) && (PathRegexp(`^/auth/[^/]+/login$`) || Path(`/auth/passkey`))"
+      priority: 1000
+      entryPoints:
+        - web
+      middlewares:
+        - calendar-nuovo-nome
+      service: calendar-beta
+
+  middlewares:
+    calendar-nuovo-nome:
+      redirectRegex:
+        regex: "^https?://betacalendar[.]alessandrogorla[.]it/(.*)"
+        replacement: "https://calendar.tramontana.day/${1}"
+        permanent: false
