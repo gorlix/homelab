@@ -1,7 +1,8 @@
 # Intestazioni di tramontana.alessandrogorla.it (Cloudflare Pages, ADR-021).
 # La CSP e la Referrer-Policy vengono dal progetto del sito: se le cambia, si
-# cambiano qui. no-transform vieta a Cloudflare di modificare la pagina
-# (offuscamento del mailto, script iniettati) senza toccare gli altri siti.
+# cambiano qui. no-transform vieta a Cloudflare di modificare l'HTML: senza,
+# inietta lo script antibot /cdn-cgi/challenge-platform (provato il 28/12/2026).
+# Costa la compressione dell'HTML.
 # Cache breve ovunque: i file non hanno un nome versionato.
 /*
   Strict-Transport-Security: max-age=31536000
@@ -12,8 +13,7 @@
   ! Access-Control-Allow-Origin
 
 # File statici: senza max-age, perche' la zona alzerebbe max-age=0 a 4 ore
-# (Browser Cache TTL), e senza no-transform, che spegne la compressione. Qui non
-# c'e' HTML che Cloudflare possa riscrivere.
+# (Browser Cache TTL).
 /*.css
   ! Cache-Control
   Cache-Control: private, no-cache
@@ -24,6 +24,9 @@
   ! Cache-Control
   Cache-Control: private, no-cache
 /*.webp
+  ! Cache-Control
+  Cache-Control: private, no-cache
+/*.svg
   ! Cache-Control
   Cache-Control: private, no-cache
 /*.woff2

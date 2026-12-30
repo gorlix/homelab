@@ -58,7 +58,8 @@ scripts/sito-tramontana.sh rollback
 - **Impostazioni di zona**: l'offuscamento delle email resta acceso per gli altri siti; qui lo blocca `Cache-Control: no-transform`. Anche Network Error Logging è di zona: Cloudflare aggiunge le intestazioni `nel` e `report-to`, con cui il browser gli segnala le richieste fallite.
 - **Registri**: noi non ne conserviamo. Cloudflare tratta gli IP dei visitatori per servire le pagine e mostra statistiche aggregate di traffico; la durata la decide Cloudflare, non questo repository.
 - **Cache breve su tutto**: i file non hanno un nome versionato. La zona ha Browser Cache TTL a 4 ore e lo applica ai file statici anche con `no-cache`: per questo CSS, JS, immagini e carattere rispondono `private, no-cache` (il browser ricontrolla con l'ETag, il bordo Cloudflare non conserva copie).
-- **L'HTML non è compresso**: `no-transform` spegne anche la compressione. Per riaverla, il sito deve racchiudere i `mailto:` tra `<!--email_off-->` e `<!--/email_off-->`; poi si toglie `no-transform` e si ricontrolla sulla risposta vera.
+- **L'HTML non è compresso**: serve `no-transform`. Tolto il 28/12/2026 (i `mailto:` erano già protetti con `<!--email_off-->`), Cloudflare ha iniettato nelle pagine lo script antibot `/cdn-cgi/challenge-platform`: rimesso subito. Per riavere la compressione va spento quello script per questo solo nome, con una regola di configurazione che il token API usato non può creare.
+- **`rollback` non sa se una pubblicazione è buona**: riattiva la precedente, qualunque sia. Dopo una pubblicazione sbagliata e corretta, ripubblicare una volta in più.
 - **`nel` e `report-to` restano**: per toglierli per questo solo nome serve una regola di trasformazione, che il token API usato non può creare.
 
 ## Riferimenti
