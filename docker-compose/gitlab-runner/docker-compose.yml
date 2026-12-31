@@ -27,13 +27,14 @@ services:
   # pool local-lvm di `pve`: sovra-allocato e già arrivato al 100% una volta
   # (settembre 2026, scritture bloccate su tutte le LXC). Pulizia ogni notte
   # di immagini, container fermi e build cache più vecchi di 3 giorni.
+  # Con un runner fermo (es. durante una firma) salta: `system prune` lo cancellerebbe.
   docker-prune:
     image: docker:29.9.0-cli
     restart: unless-stopped
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        echo "0 4 * * * docker system prune -af --filter until=72h && docker builder prune -af --filter until=72h" > /etc/crontabs/root
+        echo "0 4 * * * if docker ps --format '{{.Names}}' | grep -cxE 'gitlab-runner|github-runner' | grep -qx 2; then docker system prune -af --filter until=72h && docker builder prune -af --filter until=72h; else echo 'pulizia saltata: un runner è fermo'; fi" > /etc/crontabs/root
         exec crond -f -l 8
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
